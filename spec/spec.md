@@ -324,7 +324,7 @@ After endpoint `B` processes the first TSP message from `VID_a` to `VID_b` and h
 The notation `<VID_local, VID_remote>` is used for representing a uni-directional relationship, and `(VID_local, VID_remote)` for a bi-directional relationship.
 :::
 
-For details of the relationship forming TSP control messages, please refer to [Section 7](#control-messages). The following Sections [3.5](#sender-procedure) and [3.6](#receiver-procedure) describes in detail the operations required for sending and receiving TSP messages.
+For details of the relationship forming TSP control messages, please refer to [Section 7](#control-messages). The following Sections [3.5](#sender-procedure) and [3.6](#receiver-procedure) describe in detail the operations required for sending and receiving TSP messages.
 
 ### Sender Procedure
 
@@ -1158,7 +1158,7 @@ Object | Description | Code | Note
 TSP Payload | short or long TSP payload | `-Z##` or `--Z#####` | Use `-Z##` for payloads up to 4095 quadlets/triplets, `--Z#####` for up to 1,073,741,823 quadlets/triplets
 
 #### Payload Field Types
-Following the Payload Tag is a number of payload fields. Each field is encoded with a payload type and additional data depending on the type. The top level TSP payload field types consist of the following CESR codes using the three character code table starting with `X` as defined in CESR [[ref:CESR]] version 2.0 (master code table for `-_AAACAA`).
+Following the Payload Tag is a number of payload fields. Each field is encoded with a payload type and additional data depending on the type. The top level TSP payload field types consist of the following CESR codes using the three character code table starting with `X` as defined in CESR [[ref:CESR]] master code table for `-_AAACAA` (genus `AAA`, Version 2.00).
 
 Object | Description | Code | Note
 ----:|----:|--------:|--------:
@@ -1405,7 +1405,7 @@ An Ed25519 (EdDSA) signature is always 64 bytes. Within the indexed signature gr
 An ML-DSA-65 signature is always 3309 bytes. It is identified by the CESR code `1AAQ`, followed by the 3309-byte signature in binary. As 3309 is a multiple of 3, no lead-pad bytes are required. The equivalent text format is 1103 triplets. The full primitive is 4416 characters in the text domain.
 
 ::: note
-The code point 1AAQ is provisional. It is the next available code in the CESR master code table for genus -_AAACAA and does not conflict with any currently assigned code, but it has not yet been formally registered. See CESR issue #14.
+The code point `1AAQ` is provisional. It does not conflict with any code assigned in the CESR specification referenced by this document, but it has not yet been registered there. The placement of this non-indexed primitive within the `-K##` indexed signature group is likewise provisional. Both are to be revised in a future version of this specification once the CESR specification is updated.
 :::
 
 ## Transports
@@ -1588,8 +1588,7 @@ TSP sets no maximum message size, and the sizes an encoding permits are large. A
 
 **[[def:DID]]**. Decentralized Identifiers (DIDs) v1.0, https://www.w3.org/TR/did-1.0/
 
-**[[def:CESR]]**. *Composable Event Streaming Representation (CESR)*, v1.1, Samuel Smith, Philip Feairheller,
-, https://trustoverip.github.io/kswg-cesr-specification/.
+**[[def:CESR]]**. *Composable Event Streaming Representation (CESR)*, v1.0, Samuel Smith, Philip Feairheller, Trust over IP, March 2026, https://doi.org/10.5281/zenodo.18879945.
 
 **[[def:libsodium]]** The Sodium cryptographic library, https://doc.libsodium.org/. Authors: https://raw.githubusercontent.com/jedisct1/libsodium/master/AUTHORS. 
 
@@ -1637,10 +1636,6 @@ TSP sets no maximum message size, and the sizes an encoding permits are large. A
 **[[def:ESSR]]**. Authenticated Encryption in the Public-Key Setting: Security Notations and Analyses, *Jee Hea An*, Cryptology ePrint Archive, Paper 2001/079. https://eprint.iacr.org/2001/079.
 
 **[[def:NaCl]]**. The security impact of a new cryptographic library, *D. J. Bernstein, Tanja Lange, Peter Schwabe*, LATINCRYPT 2012. https://nacl.cr.yp.to/.
-
-**[[def:JWE-HPKE]]**. Use of Hybrid Public Key Encryption (HPKE) with JSON Web Encryption (JWE), *T. Reddy, H. Tschofenig, A. Banerjee, O. Steele, M. Jones*, draft-ietf-jose-hpke-encrypt-22, 6 July 2026, https://www.ietf.org/archive/id/draft-ietf-jose-hpke-encrypt-22.txt.
-                    
-**[[def:COSE-HPKE]]**. Use of Hybrid Public-Key Encryption (HPKE) with CBOR Object Signing and Encryption (COSE), *H. Tschofenig, B. Moran*, draft-ietf-cose-hpke-26, 4 July, 2026. https://www.ietf.org/archive/id/draft-ietf-cose-hpke-26.txt. 
 
 **[[def:RFC9420]]**. The Messaging Layer Security (MLS) Protocol, *R. Barnes, B. Beurdouche, R. Robert, J. Millican, E. Omara, K. Cohn-Gordon*, July 2023, https://www.rfc-editor.org/rfc/rfc9420.txt.
 
@@ -1826,6 +1821,7 @@ skE        lDy7QQoN-PR0PhyZAthCSZ8OvOZ1oqiaQfDHr0F6DWk
 #### direct-sealed-box
 
 A confidential application message under the libsodium anonymous sealed box. The sender's static keys play no part in the encryption, so sender authenticity rests on the ESSR sender VID inside the payload, which this suite requires, together with the outer signature. See Sections 3.2.2, 8.2.3, 9.1 and 9.2.10.
+
 ``` text
 sender     alice
 receiver   bob
