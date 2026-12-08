@@ -145,14 +145,14 @@ We refer to scenarios where VIDs are exposed to external entities as their *publ
 
 It's important to note that while additional security measures like TLS or HTTPS can be employed at the transport layer to safeguard VIDs, TSP does not inherently depend on these mechanisms for protection. Consequently, within the context of TSP, even VIDs protected by such transport layer security are treated as if they are '*public*,' assuming they could potentially be accessed or observed by external parties.
 
-Within the category of public VIDs, there is a subclass known as *well-known* VIDs. These are VIDs whose controllers deliberately intend for them to be broadly recognized. The rationale behind making a VID well-known often revolves around streamlining or simplifying the processes of VID discovery, resolution, and verification. However, it's important to recognize that such actions inherently expose additional information to potential adversaries. As a subclass of public VIDs, well-known VIDs must also meet all public VID requirements.
+Within the category of public VIDs, there is a subclass known as *well-known* VIDs. These are VIDs whose controllers deliberately intend for them to be broadly recognized. The rationale behind making a VID well-known often revolves around streamlining or simplifying the processes of VID discovery, resolution, and verification. However, it's important to recognize that such actions inherently expose additional information to potential adversaries. As a subclass of public VIDs, well-known VIDs MUST also meet all public VID requirements.
 
 VIDs are considered to be in *nested* use when their usage is protected within another instance of a TSP relationship in a nested mode (See [Section 4](#nested-messages)). Nested VIDs are also called *inner VIDs* which bypass the need for address resolution. Their establishment operations are managed by TSP control messages, and all relevant operations are protected by the outer layer of TSP. For detailed descriptions of the nested mode of TSP, please refer to [Section 4](#nested-messages). The specifics regarding control messages are detailed in [Section 7](#control-messages).
 
 ### VID General Requirements
-This section specifies general expectations TSP requires VIDs to meet. TSP uses VID as an abstract data type that must support a set of abstract operations. This section lists these operations in a format like `VID.OPERATION`.
+This section specifies general expectations TSP requires VIDs to meet. TSP uses VID as an abstract data type that MUST support a set of abstract operations. This section lists these operations in a format like `VID.OPERATION`.
 
-A VID intended for public use MUST support key rotation, and MUST support verification of the provenance of its key state — that is, an assessing endpoint must be able to establish that the current key state derives from the identifier's inception through a verifiable sequence of changes. Pre-rotation, in which a commitment to the next key is published in advance, is a common mechanism for providing this property, but may not be the only mechanism. The authority to rotate a VID's keys MUST be separate from the VID's signing key, so that an endpoint whose signing key is compromised retains the ability to rotate. VID types provide this separation in different ways — for example, by committing in advance to the next rotation key, or by designating update keys distinct from those published for signing.
+A VID intended for public use MUST support key rotation, and MUST support verification of the provenance of its key state — that is, an assessing endpoint MUST be able to establish that the current key state derives from the identifier's inception through a verifiable sequence of changes. Pre-rotation, in which a commitment to the next key is published in advance, is a common mechanism for providing this property, but may not be the only mechanism. The authority to rotate a VID's keys MUST be separate from the VID's signing key, so that an endpoint whose signing key is compromised retains the ability to rotate. VID types provide this separation in different ways — for example, by committing in advance to the next rotation key, or by designating update keys distinct from those published for signing.
 
 A VID intended for private use between endpoints that already have an established TSP relationship need not meet these requirements. Such VIDs are verified within the existing relationship rather than by public resolution, and MAY be simple and static; an endpoint that wishes to change such a VID discards it and establishes a new one.
 
@@ -391,7 +391,7 @@ An endpoint MAY direct the transport layer to disconnect, block, or filter furth
 
 Before an endpoint `A` can send the first TSP message to another endpoint `B` it must somehow discover at least one VID that belongs to `B`. If A also wishes to utilize Routed Mode, as specified in [Section 5](#routed-messages-through-intermediaries), then additional VIDs may also be needed before the first TSP routed message can be sent. We call any such method that helps the endpoints discover such prerequisite information an [[ref:Out of Band Introduction]]. There may be many such OOBI methods. Detailed specifications of OOBI methods are out of scope for this specification.
 
-For the purpose of TSP, information obtained from OOBI methods must not be assumed authentic, confidential, or private, although verification and security mechanisms to remedy such vulnerabilities should be adopted whenever possible. TSP implementations must handle all cases where the OOBI information is not what it appears.
+For the purpose of TSP, information obtained from OOBI methods MUST NOT be assumed authentic, confidential, or private, although verification and security mechanisms to remedy such vulnerabilities should be adopted whenever possible. TSP implementations MUST handle all cases where the OOBI information is not what it appears.
 
 Because TSP relationships can be highly authentic, confidential, and potentially provide more privacy with respect to metadata than OOBIs, they can be used for the purpose of passing VID information for forming new relationships. Details of such procedures that can be used for such introductions are specified in Section [Control Messages](#control-messages).
 
@@ -474,7 +474,7 @@ In the high level, an overall endpoint-to-endpoint TSP routed mode involves thre
 
 TSP routing is accomplished by combining a list of designating intermediaries in the routing path with those intermediaries unwrapping nested messages and routing via direct neighbor relationships. The neighbors may create a specific routing context relationship for the purpose of routing messages en route.  A typical three hop pattern of TSP routed messages will traverse from source endpoint `A` to its intermediary `P`, then from `P` to another intermediary `Q`, and then from `Q` to the destination `B`. Naturally, the number of intermediaries in the route path may not be limited to 2. We generalize such a route path as `VID_hop1, VID_hop2, ..., VID_hopk, VID_exit`, where:
 - `VID_hop1` is the VID of the first intermediary that is in direct relationship with the source.
-- `VID_hop2, ..., VID_hopk`: are VIDs of the intermediaries in the chosen route path. `VID_hopk` must be the last intermediary that is in direct relationship with the destination endpoint.
+- `VID_hop2, ..., VID_hopk`: are VIDs of the intermediaries in the chosen route path. `VID_hopk` MUST be the last intermediary that is in direct relationship with the destination endpoint.
 - `VID_exit`: This is the VID by which the destination is known to the `hopk` intermediary in their direct relationship. It is chosen by the destination, and is the VID the destination shares with the source in order to be reached over that route.
 
 The final entry in the hop list is the destination's own VID with its intermediary, rather than the intermediary's VID in that relationship. Either would allow the intermediary to identify the relationship, but carrying the destination's VID means the identifier exposed to the source, and to intermediaries along the route, is one the destination chose rather than one its intermediary chose. It also leaves the intermediary free to change the VIDs it uses without invalidating the routing information its clients have already shared, so that an intermediary cannot oblige its clients to re-establish their routing information with every correspondent with a change of its own VID in their relationship.
@@ -554,9 +554,9 @@ Note that the new `VID_sndr` and `VID_rcvr`, and the shortened VID route list (`
 
 #### The Destination Endpoint's Intermediary
 
-The destination’s intermediary, `Q`, also decrypts, if it's confidential, the control payload fields to retrieve the remaining route VID list. The next VID in the list, `VID_b1`, is the next hop’s VID. `Q` must attempt to route the carried message to the next hop.
+The destination’s intermediary, `Q`, also decrypts, if it's confidential, the control payload fields to retrieve the remaining route VID list. The next VID in the list, `VID_b1`, is the next hop’s VID. `Q` MUST attempt to route the carried message to the next hop.
 
-If `VID_b1` is given to endpoint `A` by `B` itself in either an Out-Of-Band Introduction or a TSP control payload message, the `<VID_q1, VID_b1>` or `(VID_q1, VID_b1)` relationship should be pre-existing, and `Q` will know how to forward the message. If that relationship is not found in its local relationship table (ie the relationship hasn't been established), the intermediary `Q` should consider this an error. Otherwise, `Q` forwards this message to endpoint `B` using the following direct message:
+If `VID_b1` is given to endpoint `A` by `B` itself in either an Out-Of-Band Introduction or a TSP control payload message, the `<VID_q1, VID_b1>` or `(VID_q1, VID_b1)` relationship should be pre-existing, and `Q` will know how to forward the message. If that relationship is not found in its local relationship table (ie the relationship hasn't been established), the intermediary `Q` SHOULD consider this an error. Otherwise, `Q` forwards this message to endpoint `B` using the following direct message:
 
 ``` text
 [VID_q1, VID_b1, Payload]
@@ -895,11 +895,11 @@ Control payload fields:
 
 When `B` Receives a cancellation:
 
-If the relationship is `(VID_b, VID_a)` in `B`: `B` should reply with `TSP_RFD` and then remove the relationship from its local relationship table.
+If the relationship is `(VID_b, VID_a)` in `B`: `B` SHOULD reply with `TSP_RFD` and then remove the relationship from its local relationship table.
 
-If the relationship is `<VID_a, VID_b>` in `B`: `B` should remove the relationship but does not need to send a reply.
+If the relationship is `<VID_a, VID_b>` in `B`: `B` SHOULD remove the relationship but does not need to send a reply.
 
-A receiver MUST recognize a `TSP_RFD` whose Digest equals either the Digest or the Reply_Digest of the relationship. If the Digest matches neither, or the relationship does not exist, `B` should ignore the cancellation request.
+A receiver MUST recognize a `TSP_RFD` whose Digest equals either the Digest or the Reply_Digest of the relationship. If the Digest matches neither, or the relationship does not exist, `B` SHOULD ignore the cancellation request.
 
 When `B` is declining a `TSP_RFI` from `A`, and chooses to send an explicit message, then `B`'s `TSP_RFD` is as follows:
 
@@ -1190,7 +1190,7 @@ where, ## or #### stands for a 2 or 4, respectively, character code of the lengt
 
 #### Padding Field
 
-Padding field is encoded as a variable length field as follows. The content of the pad is undefined and should not contain useful information. The receiver endpoint processes the pad by discarding it.
+Padding field is encoded as a variable length field as follows. The content of the pad is undefined and SHOULD NOT contain useful information. The receiver endpoint processes the pad by discarding it.
 
 Object | Description | Code | Note
 ----:|----:|--------:|--------:
@@ -1314,7 +1314,7 @@ The outer message MUST be encoded with payload type `XHOP`. If this is a direct 
 ``` text
 -Z## | --Z#####, XHOP, VID_sndr, -JAA, Padding_Field, Encoded_TSP_Message
 ```
-Because this is a message between direct neighbors, the VID hop list field is empty which is encoded as `-JAA`. The inner message can be any correctly encoded TSP message including its envelope, payload and signature. The starting payload length must count the nested message. 
+Because this is a message between direct neighbors, the VID hop list field is empty which is encoded as `-JAA`. The inner message can be any correctly encoded TSP message including its envelope, payload and signature. The starting payload length MUST count the nested message. 
 
 #### Routed Payload
 Routed payload is encoded as a nested payload with a non-empty routing hop list.
