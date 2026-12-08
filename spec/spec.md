@@ -16,10 +16,6 @@ Trust Spanning Protocol (TSP) Specification
 - [Wenjing Chu](https://github.com/wenjing), [Futurewei Technologies, Inc.](https://futurewei.com)
 - [Samuel Smith](https://github.com/SmithSamuelM), [ProSapien LLC](https://prosapien.com)
 
-**Contributors:**
-
-- The members of the Trust Spanning Protocol Task Force of the Trust over IP Technical Stack Working Group.
-
 **Participate:**
 
 ~ [GitHub repo](https://github.com/trustoverip/tswg-tsp-specification)
