@@ -21,6 +21,16 @@ Trust Spanning Protocol (TSP) Specification
 ~ [GitHub repo](https://github.com/trustoverip/tswg-tsp-specification)
 ~ [Commit history](https://github.com/trustoverip/tswg-tsp-specification/commits/main)
 
+**Intellectual Property Rights**
+
+This specification is provided under the [Joint Development Foundation](https://www.jointdevelopment.org/) (JDF) charter for the Trust Over IP and is subject to the intellectual property rights policy of the [Technology Stack Working Group](https://wiki.trustoverip.org/display/HOME/Technology+Stack+Working+Group):
+
+- **Copyright:** [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
+- **Patent:** [W3C Patent Mode](http://www.w3.org/Consortium/Patent-Policy-20040205).
+- **Source Code:** [Apache License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0).
+
+THESE MATERIALS ARE PROVIDED “AS IS.” The parties expressly disclaim any warranties (express, implied, or otherwise), including implied warranties of merchantability, non-infringement, fitness for a particular purpose, or title, related to the materials. The entire risk as to implementing or otherwise using the materials is assumed by the implementer and user. IN NO EVENT WILL THE PARTIES BE LIABLE TO ANY OTHER PARTY FOR LOST PROFITS OR ANY FORM OF INDIRECT, SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES OF ANY CHARACTER FROM ANY CAUSES OF ACTION OF ANY KIND WITH RESPECT TO THIS DELIVERABLE OR ITS GOVERNING AGREEMENT, WHETHER BASED ON BREACH OF CONTRACT, TORT (INCLUDING NEGLIGENCE), OR OTHERWISE, AND WHETHER OR NOT THE OTHER MEMBER HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
 ------------------------------------
 
 [//]: # (Pandoc Formatting Macros)
@@ -37,16 +47,6 @@ Trust Spanning Protocol (TSP) Specification
 
 [//]: # (:::)
 
-
-## Intellectual Property Rights
-
-This specification is provided under the [Joint Development Foundation](https://www.jointdevelopment.org/) (JDF) charter for the Trust Over IP and is subject to the intellectual property rights policy of the [Technology Stack Working Group](https://wiki.trustoverip.org/display/HOME/Technology+Stack+Working+Group):
-
-- **Copyright:** [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
-- **Patent:** [W3C Patent Mode](http://www.w3.org/Consortium/Patent-Policy-20040205).
-- **Source Code:** [Apache License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0).
-
-THESE MATERIALS ARE PROVIDED “AS IS.” The parties expressly disclaim any warranties (express, implied, or otherwise), including implied warranties of merchantability, non-infringement, fitness for a particular purpose, or title, related to the materials. The entire risk as to implementing or otherwise using the materials is assumed by the implementer and user. IN NO EVENT WILL THE PARTIES BE LIABLE TO ANY OTHER PARTY FOR LOST PROFITS OR ANY FORM OF INDIRECT, SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES OF ANY CHARACTER FROM ANY CAUSES OF ACTION OF ANY KIND WITH RESPECT TO THIS DELIVERABLE OR ITS GOVERNING AGREEMENT, WHETHER BASED ON BREACH OF CONTRACT, TORT (INCLUDING NEGLIGENCE), OR OTHERWISE, AND WHETHER OR NOT THE OTHER MEMBER HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Overview
 
