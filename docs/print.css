@@ -1,0 +1,61 @@
+/* Print stylesheet for the rendered specification.
+ *
+ * Applied only when the page is printed (for example with a browser's
+ * "Save as PDF"). It removes the web page chrome, keeps code blocks from
+ * being clipped, prints code on a light background, and limits figure size.
+ * Print with "Headers and footers" off and "Background graphics" on.
+ */
+@media print {
+  /* Web page chrome: header bar with logo, table-of-contents panel and
+   * toggle, GitHub issues panel and toggle. */
+  #header,
+  #toc,
+  #toc_toggle,
+  #repo_issues,
+  .repo-issue-toggle {
+    display: none !important;
+  }
+
+  /* The section-anchor glyph shown before every heading. */
+  .toc-anchor {
+    display: none !important;
+  }
+
+  /* Code blocks: wrap long lines instead of clipping them behind a
+   * scrollbar. */
+  pre,
+  pre code {
+    white-space: pre-wrap !important;
+    overflow: visible !important;
+    word-break: break-word;
+  }
+
+  /* Code blocks are styled light-on-dark for the screen; print them as
+   * dark text on a light background. */
+  pre[class*="language-"],
+  :not(pre) > code[class*="language-"] {
+    background: #f4f4f4 !important;
+  }
+  pre[class*="language-"],
+  pre[class*="language-"] code,
+  pre .token {
+    color: #222 !important;
+    text-shadow: none !important;
+  }
+
+  /* Figures: limit width so a diagram does not fill most of a page. */
+  main article img {
+    max-width: 75%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+  }
+
+  /* Keep tables, code blocks, notes and figures on one page. */
+  pre,
+  table,
+  .notice,
+  img {
+    break-inside: avoid;
+  }
+}
