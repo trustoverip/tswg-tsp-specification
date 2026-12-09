@@ -1294,7 +1294,7 @@ KDF | 0x0001 | HKDF-SHA256
 AEAD | 0x0003 | ChaCha20Poly1305
 
 ::: note
-`SHA256` should be read as `SHA2-256`. The HPKE [[ref:HPKE]] and many other specifications still use `SHA256` to mean `SHA2-256`.
+`SHA256` should be read as `SHA2-256`. The [[ref:HPKE]] and many other specifications still use `SHA256` to mean `SHA2-256`.
 :::
 
 ##### HPKE PQ and PQ/T Encoding
