@@ -57,9 +57,9 @@
     margin: 0 auto;
   }
 
-  /* Keep code blocks, notes and figures on one page. Tables may split
-   * across pages; keeping a tall table whole leaves most of a page empty. */
-  pre,
+  /* Keep notes and figures on one page. Tables and code blocks may split
+   * across pages: keeping a tall one whole leaves most of a page empty, and
+   * the test vectors in the appendix are taller than a page. */
   .notice,
   img {
     break-inside: avoid;
