@@ -5,6 +5,9 @@
       "title": "ToIP TSP Specification",
       "spec_directory": "./spec",
       "output_path": "./docs",
+      "assets": [
+        { "path": "print.css" }
+      ],
       "markdown_paths": [
 
         "spec.md"
