@@ -131,6 +131,8 @@ We also utilize text format for clarity and illustrative purposes within this sp
 
 ## Verifiable Identifiers
 
+This section is normative.
+
 The Trust Spanning Protocol does not mandate that [[ref: endpoints]] utilize only a single type of identifier and this specification does not define one. However, the efficacy of TSP and the trust assurance in authenticity, confidentiality, and metadata privacy it provides hinge on the methodologies of specific identifiers. Factors such as the construction and resolution coupled with the verification of trust information from their support systems directly influence the degree of trust endpoints can derive from using TSP. In this section, we outline high-level requirements without prescribing how various VID types should fulfill them. All identifiers that meet these standards are termed [[ref: Verifiable Identifiers]] (VIDs). The aim is to enable endpoints, equipped with their chosen VID type or types, to communicate over TSP with the confidence and trust level that those VIDs inherently support.
 
 A foundational prerequisite for TSP is that endpoints operate within a secure computing environment, possibly facilitated by tools such as Trusted Execution Environments (TEEs),  digital wallets, or digital vaults. This list of tools may extend to non-technical ones such as governance conventions or regulations. While TSP aids in transmitting trust signals between endpoints, it cannot instantiate trust where none exists.
@@ -227,6 +229,8 @@ The following are examples of identifier types suitable for use as VIDs. They ar
 Several of these are constructed the same way: an AID, a SAID, and the short form of a did:peer:4 are each derived as a digest over the content or key state they identify, and each is - at least in part - verified by recomputing that digest. The identifier syntax differs; the construct does not.
 
 ## Messages
+
+This section is normative.
 
 TSP operates as a message-based communication protocol. The messages in TSP are asynchronous, can vary in length, and are inherently directional. Each message has a designated sender (alternatively termed "source") and a receiver (or "destination"). Throughout this specification, in particular when we describe the routed mode in [Section 5](#routed-messages-through-intermediaries), the terms "sender" and "receiver" will be used to refer to direct neighbors, while the terms "source" and "destination" will be used for the originating and ending endpoints of the carried message. Within the context of TSP, both the sender and the receiver of a message qualify as "endpoints." Entities such as [[ref: Intermediaries]] or [[ref: Support Systems]] can also function as endpoints when they are participating in TSP communications themselves. For the sake of simplicity, we will uniformly refer to all these entities as "endpoints," unless a distinction is necessary for clarity.
 
@@ -396,6 +400,8 @@ For the purpose of TSP, information obtained from OOBI methods MUST NOT be assum
 Because TSP relationships can be highly authentic, confidential, and potentially provide more privacy with respect to metadata than OOBIs, they can be used for the purpose of passing VID information for forming new relationships. Details of such procedures that can be used for such introductions are specified in Section [Control Messages](#control-messages).
 
 ## Nested Messages
+This section is normative.
+
 When TSP sender `A` dispatches a TSP Message with confidential payload intended for receiver `B`, the observable data structure for any third party not involved in the message exchange between `A` and `B` appears as:
 
 ```text
@@ -453,6 +459,7 @@ For example, we may use the following shorter notation to represent the example 
 In this notation, the term `Payload` should be interpreted as the rest of the payload that we are not paying attention at the moment since we often are focused on the control fields to describe TSP's operations without burdening ourselves with other parts of the payload. When in doubt, please refer to the corresponding message definition sections and the encoding sections for clarity.
 
 ## Routed Messages Through Intermediaries
+This section is normative.
 
 Intermediaries are systems utilized by endpoints to enhance various aspects of TSP communication, such as asynchronous delivery, reliability, performance, among others. In this specification, our primary focus is on their role in ensuring metadata privacy protection for communications between endpoints.
 
@@ -686,6 +693,7 @@ Since these messages are not confidential, the distribution of these messages ca
 Although these messages are authenticated to a sender's VID, the messages between the sender and its intermediary can still be confidential. In fact, they can be communicated from the source to its intermediary over a Nested Mode relationship specific to the anycast group (or similar notions supported by the intermediary). The details of such mechanisms are out of scope for this specification.
 
 ## Control Messages
+This section is normative.
 
 This section specifies control payload fields that are required for the proper functioning of TSP. TSP Messages that carry such *control fields* can be informally referred to as *Control Messages*. This naming convention is not exactly precise however as what we typically consider fields, such as VID_sndr and VIDs of intermediary hops, are also payload fields used for TSP control functions. To contrast with the payload fields used for control functions, we refer other fields in the payload *data fields*.
 
@@ -953,6 +961,7 @@ Because re-resolution may be provoked by messages an endpoint has not authentica
 An endpoint that rotates its keys because they may have been compromised should be aware that peers holding a stale key state may continue to accept messages signed with the old key until they obtain the new one. The timeliness of that is a property of the VID type and of the peer's own policy. A TSP endpoint can always re-establish a suspect relationship using another relationship that is not suspect.
 
 ## Cryptographic Algorithms
+This section is normative.
 
 TSP utilizes VIDs that are strongly bound to public-key pairs. The authenticity and confidentiality properties of TSP rely on public-key signature and encryption schemes based on public-key cryptography. In this section, we specify the supported cryptographic schemes and how they combine together as a TSP crypto suite. The choices we make here reflect our priorities to:
 - achieve the strongest notions of security with respect to modern and efficient algorithms,
@@ -1125,6 +1134,7 @@ All TSP implementations MUST support the following secure hash and digest functi
 - Blake2b [[ref:RFC7693]]
 
 ## Serialization and Encoding
+This section is normative.
 
 TSP uses CESR [[ref:CESR]] (master code table for `-_AAACAA`) for message serialization and encoding. The TSP payload however may carry data in any format the upper layer defines, including CBOR, JSON, MsgPack or CESR streams.
 
@@ -1476,6 +1486,7 @@ A TSP message can be printed, for example as a QR code, and transferred physical
 
 
 ## Security and Privacy Considerations
+This section is informative.
 
 TSP assures the authenticity of every message and, at the sender's choice, its confidentiality. Both are properties of the message itself, established by the sender's keys and verified against the receiver's, and they hold whatever transport carried the message and whatever systems relayed it. The construction that provides them is described in [Cryptographic Algorithms](#cryptographic-algorithms).
 
@@ -1649,6 +1660,7 @@ TSP sets no maximum message size, and the sizes an encoding permits are large. A
 **[[def:RFC9849]]**. TLS Encrypted Client Hello, *E. Rescorla, 奥 一穂 (K. Oku), N. Sullivan, C. A. Wood*, March 2026, https://www.rfc-editor.org/rfc/rfc9849.txt.
 
 ## Appendix A: Test Vectors
+This section is informative.
 
 These vectors are generated by the reference implementation and verified by it. Every value a message depends on is given, so that a vector may be regenerated byte for byte rather than only decrypted: the identifiers with their private keys, the ephemeral key material each message used, and the nonce where one applies.
 
