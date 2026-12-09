@@ -1608,7 +1608,7 @@ TSP sets no maximum message size, and the sizes an encoding permits are large. A
 
 **[[def:CESR]]**. *Composable Event Streaming Representation (CESR)*, v1.0, Samuel Smith, Philip Feairheller, Trust over IP, March 2026, https://doi.org/10.5281/zenodo.18879945.
 
-**[[def:libsodium]]** The Sodium cryptographic library, https://doc.libsodium.org/. Authors: https://raw.githubusercontent.com/jedisct1/libsodium/master/AUTHORS. 
+**[[def:libsodium]]** The Sodium cryptographic library, https://doc.libsodium.org/. Authors: https://github.com/jedisct1/libsodium/blob/3567436865f64a733f21fbc6a7b786e374b13b69/AUTHORS. 
 
 **[[def:HPKE]]**: Hybrid Public Key Encryption, 6 July 2026, https://www.ietf.org/archive/id/draft-ietf-hpke-hpke-04.txt
 
@@ -1635,7 +1635,7 @@ TSP sets no maximum message size, and the sizes an encoding permits are large. A
 
 ### Informational References
 
-**[[def:KERI]]**. Key Event Receipt Infrastructure (KERI), Trust over IP Foundation. https://trustoverip.github.io/kswg-keri-specification/.
+**[[def:KERI]]**. Key Event Receipt Infrastructure (KERI), , v1.0, *Samuel Smith*, Trust over IP, March 2026, https://doi.org/10.5281/zenodo.18887102.
 
 **[[def:SAID-URN]]**. Namespace Registration for Self-Addressing Identifiers (SAID), IANA, urn:said, 2026. https://www.iana.org/assignments/urn-formal/said.
 
@@ -1649,7 +1649,7 @@ TSP sets no maximum message size, and the sizes an encoding permits are large. A
 
 **[[def:DID-PEER]]**. Peer DID Method Specification, Decentralized Identity Foundation. https://identity.foundation/peer-did-method-spec/.
 
-**[[def:DID-PEER-4]]**. DID Peer Numalgo 4, Decentralized Identity Foundation. https://github.com/decentralized-identity/did-peer-4.
+**[[def:DID-PEER-4]]**. DID Peer Numalgo 4, Decentralized Identity Foundation, November 2023, https://github.com/decentralized-identity/did-peer-4/tree/v0.1.4.
 
 **[[def:ESSR]]**. Authenticated Encryption in the Public-Key Setting: Security Notations and Analyses, *Jee Hea An*, Cryptology ePrint Archive, Paper 2001/079. https://eprint.iacr.org/2001/079.
 
