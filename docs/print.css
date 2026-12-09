@@ -3,8 +3,14 @@
  * Applied only when the page is printed (for example with a browser's
  * "Save as PDF"). It removes the web page chrome, keeps code blocks from
  * being clipped, prints code on a light background, and limits figure size.
- * Print with "Headers and footers" off and "Background graphics" on.
+ * Print with "Headers and footers" off, "Background graphics" on and
+ * margins left at "Default", so that the page size and margins below apply.
  */
+@page {
+  size: letter;
+  margin: 1in;
+}
+
 @media print {
   /* Web page chrome: header bar with logo, table-of-contents panel and
    * toggle, GitHub issues panel and toggle. */
