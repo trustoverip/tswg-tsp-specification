@@ -23,7 +23,7 @@ Trust Spanning Protocol (TSP) Specification
 
 **Intellectual Property Rights**
 
-This specification is provided under the [Joint Development Foundation](https://www.jointdevelopment.org/) (JDF) charter for the Trust Over IP and is subject to the intellectual property rights policy of the [Technology Stack Working Group](https://wiki.trustoverip.org/display/HOME/Technology+Stack+Working+Group):
+This specification is provided under the [Joint Development Foundation](https://www.jointdevelopment.org/) (JDF) charter for the Trust Over IP and is subject to the intellectual property rights policy of the [Technology Stack Working Group](https://lf-toip.atlassian.net/wiki/spaces/HOME/pages/22979737/Technology+Stack+Working+Group):
 
 - **Copyright:** [Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 - **Patent:** [W3C Patent Mode](http://www.w3.org/Consortium/Patent-Policy-20040205).
@@ -1608,11 +1608,11 @@ TSP sets no maximum message size, and the sizes an encoding permits are large. A
 
 **[[def:CESR]]**. *Composable Event Streaming Representation (CESR)*, v1.0, Samuel Smith, Philip Feairheller, Trust over IP, March 2026, https://doi.org/10.5281/zenodo.18879945.
 
-**[[def:libsodium]]** The Sodium cryptographic library, https://doc.libsodium.org/. Authors: https://github.com/jedisct1/libsodium/blob/3567436865f64a733f21fbc6a7b786e374b13b69/AUTHORS. 
+**[[def:libsodium]]**. The Sodium cryptographic library, https://doc.libsodium.org/. Authors: https://github.com/jedisct1/libsodium/blob/3567436865f64a733f21fbc6a7b786e374b13b69/AUTHORS. 
 
-**[[def:HPKE]]**: Hybrid Public Key Encryption, 6 July 2026, https://www.ietf.org/archive/id/draft-ietf-hpke-hpke-04.txt
+**[[def:HPKE]]**. Hybrid Public Key Encryption, 6 July 2026, https://www.ietf.org/archive/id/draft-ietf-hpke-hpke-04.txt
 
-**[[def:HPKE-PQ]]**: Post-Quantum and Post-Quantum/Traditional Hybrid Algorithms for HPKE, 6 July 2026, https://www.ietf.org/archive/id/draft-ietf-hpke-pq-05.txt
+**[[def:HPKE-PQ]]**. Post-Quantum and Post-Quantum/Traditional Hybrid Algorithms for HPKE, 6 July 2026, https://www.ietf.org/archive/id/draft-ietf-hpke-pq-05.txt
 
 **[[def:FIPS180-4]]**. Secure Hash Standard (SHS), National Institute of Standards and Technology (U.S.), August 2015, https://doi.org/10.6028/NIST.FIPS.180-4.
 
@@ -1635,7 +1635,7 @@ TSP sets no maximum message size, and the sizes an encoding permits are large. A
 
 ### Informational References
 
-**[[def:KERI]]**. Key Event Receipt Infrastructure (KERI), , v1.0, *Samuel Smith*, Trust over IP, March 2026, https://doi.org/10.5281/zenodo.18887102.
+**[[def:KERI]]**. Key Event Receipt Infrastructure (KERI), v1.0, *Samuel Smith*, Trust over IP, March 2026, https://doi.org/10.5281/zenodo.18887102.
 
 **[[def:SAID-URN]]**. Namespace Registration for Self-Addressing Identifiers (SAID), IANA, urn:said, 2026. https://www.iana.org/assignments/urn-formal/said.
 
@@ -1643,7 +1643,7 @@ TSP sets no maximum message size, and the sizes an encoding permits are large. A
 
 **[[def:TCG-AF]]**. TCG Attestation Framework, Part 1: Terminology, Concepts, and Requirements, Version 1.0, *Trusted Computing Group*, November 2025, https://trustedcomputinggroup.org/wp-content/uploads/TCG-Attestation-Framework-Part-1_pub.pdf.
 
-**[[def:DID-WEBS]]**. did:webs Method Specification, Trust over IP Foundation. https://trustoverip.github.io/kswg-did-method-webs-specification/.
+**[[def:DID-WEBS]]**. did:webs Method Specification, Trust over IP. https://trustoverip.github.io/kswg-did-method-webs-specification/.
 
 **[[def:DID-WEBVH]]**. did:webvh Method Specification v1.0, Decentralized Identity Foundation. https://identity.foundation/didwebvh/v1.0/.
 
