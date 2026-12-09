@@ -57,11 +57,18 @@
     margin: 0 auto;
   }
 
-  /* Keep tables, code blocks, notes and figures on one page. */
+  /* Keep code blocks, notes and figures on one page. Tables may split
+   * across pages; keeping a tall table whole leaves most of a page empty. */
   pre,
-  table,
   .notice,
   img {
     break-inside: avoid;
+  }
+
+  /* The screen layout's box shadow prints as a faint edge, and its side
+   * padding adds to the page margin. */
+  main {
+    box-shadow: none !important;
+    padding: 0 !important;
   }
 }
