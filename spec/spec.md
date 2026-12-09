@@ -323,7 +323,7 @@ Afterwards, endpoint `A` may resolve `VID_b` to obtain a transport layer address
 
 When endpoint `B` receives this TSP message, if this is the first TSP message from `VID_a` to `VID_b` and endpoint `B` has not verified `VID_a` before, endpoint `B` will perform the necessary verification and assessment to evaluate `VID_a` with respect to `VID_b`. If successful, endpoint `B` may also add a relationship `<VID_b, VID_a>` to its relationship table.
 
-In short, one successful TSP message exchange between two endpoints populates one relationship on each endpoint's relationship table. The relationships in their respective tables are the mirror image of each other in the form of `<VID_local, VID_remote>`. We may interpret this relationship as the state that the endpoint has verified `VID_remote` with respect to `VID_local`. We say the pair of VIDs are in a *verified* state. Note that due to the the asynchronous nature of TSP messages such a state is not always synchronized between the two endpoints. Their relationship tables are not guaranteed to be accurate.
+In short, one successful TSP message exchange between two endpoints populates one relationship on each endpoint's relationship table. The relationships in their respective tables are the mirror image of each other in the form of `<VID_local, VID_remote>`. We may interpret this relationship as the state that the endpoint has verified `VID_remote` with respect to `VID_local`. We say the pair of VIDs are in a *verified* state. Note that due to the asynchronous nature of TSP messages such a state is not always synchronized between the two endpoints. Their relationship tables are not guaranteed to be accurate.
 
 Since endpoints may reuse VIDs, an endpoint may have relationships `<VID_a, VID_b>` and `<VID_a, VID_c>` in its relationship table at the same time. Only a pair uniquely identifies a relationship in TSP.
 
@@ -1276,7 +1276,7 @@ enc, ct = SealBase(pkR, info, aad, pt)
 return CONCAT(enc, ct)
 ```
 
-The `enc` is defined by HPKE [[ref:HPKE]] which contains identifiers for KEM, KDF and AEAD functions and a bytestring for the encapsulated key.
+The `enc` is defined by [[ref:HPKE]] which contains identifiers for KEM, KDF and AEAD functions and a bytestring for the encapsulated key.
 
 Name | Data Type | Value Registry | Description
 ----:|----:|--------:|--------:
