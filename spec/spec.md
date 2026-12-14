@@ -117,7 +117,7 @@ In TSP, these properties are defined within the context of a directional [[ref: 
 
 TSP messages always assure authenticity, optionally confidentiality, and if utilized, metadata privacy. The authenticity and confidentiality goals are achieved by a scheme combining public key authenticated encryption (PKAE) and a signature. The metadata privacy protections are achieved by nested TSP messages and routed messages through intermediaries.
 
-The authenticity TSP assures binds both parties: a message attests not only that it was composed by the controller of the sender's VID, but that it was composed for the controller of the receiver's VID. It can therefore neither be attributed to a sender who did not compose it, nor claimed by a receiver to whom it was not addressed, nor disowned by the sender who did.
+The authenticity TSP assures binds both parties: a message attests not only that it was composed by the controller of the sender's VID, but that it was composed for the controller of the receiver's VID. It can therefore neither be attributed to a sender who did not compose it, nor claimed by a receiver to whom it was not addressed, nor disowned by the sender who did, so long as the sender's signing key is not compromised.
 
 ### Use of Formats
 
@@ -170,6 +170,8 @@ For example, if an adversary observes VIDs `VID_a0` of endpoint `A` and `VID_b0`
 
 TSP tries not to impose any additional syntax requirements beyond what any VID type already mandates. But for easier interoperability, we require that the VID format be either compliant DID format [[ref:DID]] or compliant URN format [[ref:RFC8141]].
 
+TSP compares VIDs as exact strings and never treats two different strings as the same VID. Where a VID type gives one identifier more than one form, the VID in TSP is the form its resolution identifies it by, and that form is used in envelopes and relationship tables. Another form may appear only where a VID is introduced, as the long form of `did:peer:4` does in a referral or a nested `TSP_RFI`: it carries the document, it resolves to the short form, and the short form is the VID from then on.
+
 #### Resolution to Transport Address
 
 For every VID to be in public use, the VID MUST support an address resolution operation `VID.RESOLVEADDRESS` for each transport mechanism that the VID supports. 
@@ -204,7 +206,7 @@ For any VID designated for nested use, while the same verification procedure req
 
 A VID's key state may change over time. Most VID types support key rotation, and many support pre-rotation, where a commitment to the next key is published in advance. The mechanism, and the means of verifying a change, are VID type specific — for example a did:webvh verifiable log, or a KERI key event log.
 
-An assessing endpoint therefore treats a resolved VID as valid over a `window` of key state rather than as a fixed value. Rotation advances that window. An endpoint that has cached a resolved VID SHOULD re-resolve it when a signature fails to verify, since the peer may have rotated its keys, and MUST NOT treat a stale cached key state as authoritative.
+An assessing endpoint therefore treats a resolved VID's key state as a value that changes over time rather than as a fixed one: it verifies against the key state its mappings return, and rotation replaces that state. An endpoint that has cached a resolved VID SHOULD re-resolve it when a signature fails to verify, since the peer may have rotated its keys, and MUST NOT treat a stale cached key state as authoritative.
 
 Because the resolution and verification of key state is VID type specific, TSP does not define a rotation mechanism of its own. TSP requires only that the VID type provides `VID.VERIFY` and the key mappings in [Mapping VID to Keys](#mapping-vid-to-keys) for the current key state.
 
@@ -575,6 +577,8 @@ Note that this is a normal direct message as the route VID field is now empty.
 
 When the destination receives the message it is now a normal direct mode message: `[VID_q1, VID_b1, Payload]`. Note that endpoints are not required to handle routed messages that contain additional next hop VID or VIDs.
 Unlike direct mode messages, this message’s sender `VID_q1` is of the intermediary `Q`, but the source is `A`; and its receiver `VID_b1` is associated with the relationship with `Q`, not `A`. This means that the destination endpoint `B` can not be assured of the message’s authenticity, confidentiality, or metadata privacy. To solve these problems, endpoints MUST use additional procedures specified in the following sections.
+
+Note that although this message has the form of a nested message of [Section 4](#nested-messages), the relationship `(VID_q1, VID_b1)` it arrives in is `B`'s neighbor relationship with `Q`, not a relationship with the source. The nested relationship procedure of [Section 7](#nested-relationship-forming) applies only between the two endpoints of the outer relationship; a VID carried inside a neighbor relationship inherits nothing from it and is verified as any new VID, as specified in [Section 5.4](#endpoint-to-endpoint-messages).
 
 ### Endpoint-to-Endpoint Messages
 
@@ -995,7 +999,7 @@ TSP implementations MUST support Ed25519.
 
 #### Post-Quantum Signatures
 
-TSP supports post-quantum digital signatures using ML-DSA-65 (Module-Lattice-Based Digital Signature Algorithm, security category 3), as defined in [[ref:FIPS204]] (also known as CRYSTALS-Dilithium). An endpoint uses ML-DSA-65 or Ed25519 according to the signature key type of its VID. The signature encoding is specified in [ML-DSA-65 Signature](#ml-dsa-65-signature).
+TSP supports post-quantum digital signatures using ML-DSA-65 (Module-Lattice-Based Digital Signature Algorithm, security category 3), as defined in [[ref:FIPS204]] (also known as CRYSTALS-Dilithium). An endpoint uses ML-DSA-65 or Ed25519 according to the signature key type of its VID. The signature encoding is specified in [ML-DSA-65 Signature](#ml-dsa-65-signature). TSP implementations MUST support ML-DSA-65.
 
 ### Public-Key Authenticated Encryption
 
@@ -1020,7 +1024,7 @@ TSP implementations MUST support HPKE-Base mode as defined in this document.
 
 ##### HPKE Cryptographic Algorithm Suite
 
-HPKE configuration(s) supported by TSP:
+HPKE configurations that TSP implementations MUST support:
 
 Primitive | Code | Description
 ----:|----:|--------:
@@ -1096,7 +1100,7 @@ int crypto_box_seal_open(unsigned char *m, const unsigned char *c,
 
 ##### TSP Use of Sealed Box for PKAE
 
-To use sealed box as the PKAE in TSP, for TSP message that uses confidential payload, the ciphertext MUST generated by `crypto_box_seal()` API as follows (in pseudocode) or an equivalent procedure:
+To use sealed box as the PKAE in TSP, for TSP message that uses confidential payload, the ciphertext MUST be generated by `crypto_box_seal()` API as follows (in pseudocode) or an equivalent procedure:
 
 ``` text
 def TSP_SEAL(VID_sndr, VID_rcvr, Confidential_Fields_Plaintext):
@@ -1531,6 +1535,8 @@ An endpoint that resolves in response to a message it has not authenticated can 
 An adversary may also consume that allowance so that a genuine rotation is not resolved promptly. The delay is bounded by the interval and requires the adversary to sustain the effort.
 
 Refusing to act on unconfirmed key state has an availability cost of its own, and an endpoint should distinguish being unable to reach a resolver, which is common and usually transient, from obtaining a key history that conflicts with the one it holds, which is evidence of compromise. Retaining a message until its sender's key state can be confirmed is preferable to discarding it and to acting on it.
+
+For a VID type that is resolved over the network, a message from an unknown VID also chooses the host that is contacted, and that host learns the resolver's address and that the endpoint is active, before anything has been authenticated. These are properties of such VID types and their resolvers rather than of TSP: a resolver treats a VID received in a message as untrusted input and declines destinations that are not public, and an endpoint that does not wish to disclose its address resolves through an independent path or intermediary, as above. Local rules at Step 2 of [Receiver Procedure](#receiver-procedure) decide whether an unknown VID is resolved at all, and a VID type whose verification is self-contained involves no resolution.
 
 #### Rotating Keys
 An endpoint rotating keys as a matter of hygiene should publish the new key state and allow it to propagate before signing with the new keys, so that peers do not encounter failures at all. An endpoint rotating because keys may have been compromised should do the opposite: invalidate the old key state immediately and accept that peers will fail, since every moment the superseded key remains valid is exposure. In that case the endpoint may also send a padding message to the peers with which it has relationships. A peer holding stale key state will fail to verify it and will therefore obtain the new key state, whereas a peer that receives nothing has no occasion to. Because such a message is signed with the new keys, an adversary holding the compromised keys cannot produce one.
