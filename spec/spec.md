@@ -712,7 +712,11 @@ For the message that contains it, its TSP_Digest is computed over the binary ser
  - For the Referral_Field (see [Referral Field](#referral-field)): when it is populated, the input is VID_new alone, without the field's `-J##` (or `--J#####`) code and count and without Signature_new; when it is empty, the input is `-JAA`. The Reply_Path contributes its full encoding, including its code and count.
  - During derivation, the digest field's own slot is filled with the dummy byte 0x23 over its full length (e.g. 33 bytes for a 256-bit digest), then the digest is computed and its CESR-encoded value replaces the dummy.
  - The hash function is identified by the digest's own CESR derivation code (e.g. I = SHA2-256, F = Blake2b-256), from [Secure Hash and Digest Functions](#secure-hash-and-digest-functions).
- - In a nested message, "the message" means the innermost message that carries the digest, not any outer routing envelope. A digest that is echoed from a prior message (e.g. the Digest copied into a TSP_RFA) is copied verbatim, not recomputed. Verification reverses the derivation.
+ - In a nested message, "the message" means the innermost message that carries the digest, not any outer routing envelope. A digest that is echoed from a prior message (e.g. the Digest copied into a TSP_RFA) is copied verbatim, not recomputed.
+
+A receiver verifies a TSP_DIGEST by repeating the derivation over the message as received, with the digest's own slot again filled with the dummy, and comparing the result with the value received. A message whose TSP_DIGEST does not verify MUST be dropped. The receiver of a `TSP_RFA` MUST in addition match its Digest against a `TSP_RFI` it has itself sent and still retains, and MUST drop a `TSP_RFA` for which it has none. Matching of a `TSP_RFD` is specified in [Relationship Forming Decline or Cancel](#relationship-forming-decline-or-cancel).
+
+The Nonce_Field exists so that every `TSP_RFI` has a distinct TSP_DIGEST, even between the same two VIDs. It MUST be generated anew for each `TSP_RFI` from a cryptographically secure random source. Because a `TSP_RFA` or `TSP_RFD` is matched only against the digests recorded for the relationship it belongs to, a captured accept or cancellation cannot act on any other relationship, including one later re-formed between the same VIDs. A `TSP_RFI` carries its own digest and is matched against nothing, so a replayed `TSP_RFI` can at most re-create the inbound half of a relationship that its signer could form at any time.
 
 Note that the SAID calculation for TSP messages is in binary domain, so is its result used.
 
@@ -819,6 +823,8 @@ Payload fields:
     - Digest = Digest of the corresponding `TSP_RFI`
     - Reply_Digest = TSP_DIGEST
 ```
+
+The link from VID_b1 to VID_b0 rests on the Digest: the invite was sealed to VID_b0, so echoing its Digest shows that the accepting party read the invite, not that VID_b0 signed for VID_b1. Control of VID_b1 itself is proven by the TSP_RFA's signature, and the new relationship stands on its own from that message on.
 
 #### Nested Relationship Forming
 
