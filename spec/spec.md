@@ -1419,10 +1419,10 @@ An Ed25519 (EdDSA) signature is always 64 bytes. Within the indexed signature gr
 
 #### ML-DSA-65 Signature
 
-An ML-DSA-65 signature is always 3309 bytes. It is identified by the CESR code `1AAQ`, followed by the 3309-byte signature in binary. As 3309 is a multiple of 3, no lead-pad bytes are required. The equivalent text format is 1103 triplets. The full primitive is 4416 characters in the text domain.
+An ML-DSA-65 signature is always 3309 bytes. Within the indexed signature group it is encoded with the code `0H##` — the characters `0H` identifying an ML-DSA-65 indexed signature in the current key list only, followed by one Base64 character giving the index of the signing key in the VID's key list and one Base64 character that is always `A`, since a current-only signature has no second index — then the 3309-byte signature in binary. As 3309 is a multiple of 3, no lead bytes are required. The full primitive is 4416 characters in the text domain (3312 bytes in binary), i.e. 1104 triplets.
 
 ::: note
-The code point `1AAQ` is provisional. It does not conflict with any code assigned in the CESR specification referenced by this document, but it has not yet been registered there. The placement of this non-indexed primitive within the `-K##` indexed signature group is likewise provisional. Both are to be revised in a future version of this specification once the CESR specification is updated.
+The code `0H##` is the ML-DSA-65 current-only indexed signature code proposed for the CESR v1.1 indexed code table in [kswg-cesr-specification PR #190](https://github.com/trustoverip/kswg-cesr-specification/pull/190), and it is the code keripy uses. It is provisional until that change is merged into CESR. TSP 1.0 encoded this signature with the non-indexed code `1AAQ`, which keripy and CESR PR #190 assign to the Ed448 private key seed.
 :::
 
 ## Transports
@@ -2703,7 +2703,7 @@ skE        CDZNS-gKPeJMsblGZC33c-6rrv-JsuuVfitTnkg6wnw
 
 #### direct-hpke-base-pq
 
-The same message as direct-hpke-base, to endpoints whose VIDs declare post-quantum key types. Post-quantum support is not a separate mode: this is HPKE-Base with the MLKEM768-X25519 hybrid KEM, selected by the recipient VID's encryption key type, and the ciphertext code is the same 4F as any other HPKE-Base message. What changes is size — the encapsulation is 1120 bytes rather than 32 — and the signature, which is ML-DSA-65 under the code 1AAQ rather than an indexed Ed25519 signature. There is no sealed-box counterpart to this vector; that suite has no post-quantum option. This is the one vector with no published ephemeral value: the hybrid KEM derives no ephemeral keypair, drawing encapsulation randomness instead, so there is nothing of that shape to publish and check. Its bytes reproduce from the recorded seed. See Sections 8.1.1, 8.2.2, 9.2.10 and 9.3.2.
+The same message as direct-hpke-base, to endpoints whose VIDs declare post-quantum key types. Post-quantum support is not a separate mode: this is HPKE-Base with the MLKEM768-X25519 hybrid KEM, selected by the recipient VID's encryption key type, and the ciphertext code is the same 4F as any other HPKE-Base message. What changes is size — the encapsulation is 1120 bytes rather than 32 — and the signature, which is an indexed ML-DSA-65 signature under the code 0HAA rather than an indexed Ed25519 signature. There is no sealed-box counterpart to this vector; that suite has no post-quantum option. This is the one vector with no published ephemeral value: the hybrid KEM derives no ephemeral keypair, drawing encapsulation randomness instead, so there is nothing of that shape to publish and check. Its bytes reproduce from the recorded seed. See Sections 8.1.1, 8.2.2, 9.2.10 and 9.3.2.
 
 ``` text
 sender     pq_alice
@@ -2736,7 +2736,7 @@ message
   _TDxQQgrCn2ra_1VsYn8hl0x_D1FQUeB4y6bA3LnfUuVkYYYoUFQQGy5oCdT-AjqCSqf
   OoGRjRRBfsOpm67DykdVa1BXIEgfXNPCzfHzPHvAkZJH1aar1eAdWb-IhlIIBALK9y9j
   HU_-Mzam4lEwcZQ7lN6Xq4HKb5NEPzOFprhTSWuo6u40S7KjnKbbYqoqjY6_vh53PQ_c
-  usZe2cWrT_fSYcCdiwfrwWudTnNuZ4Kuwt3KpYSR-CRR-KRQ1AAQxrqolgJyqX4nFor_
+  usZe2cWrT_fSYcCdiwfrwWudTnNuZ4Kuwt3KpYSR-CRR-KRQ0HAAxrqolgJyqX4nFor_
   R8KcsOIDy-kcTYi24hdyxNV4_UEeV2YrMrNYI3y1_jrMCRcM_2lhFevmgLEdiGbDVRfu
   K0JeMYblmMezTGwZfrN1OP7N2oJbitrJGvARkelQHNLUp2ayTLv6ZMx7h-zBUtS_iMiW
   p5Q6PDxQOkNVPHyZMxHiJb5muQOVC5OW74Y6NyTjdOc5kcqrzTpg1i6tsHmrF721EIxd
