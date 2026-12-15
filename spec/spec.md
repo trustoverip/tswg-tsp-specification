@@ -158,7 +158,7 @@ A VID intended for public use MUST support key rotation, and MUST support verifi
 
 A VID intended for private use between endpoints that already have an established TSP relationship need not meet these requirements. Such VIDs are verified within the existing relationship rather than by public resolution, and MAY be simple and static; an endpoint that wishes to change such a VID discards it and establishes a new one.
 
-TSP requires that a VID be verifiable; it does not require that it be implemented in a specific decentralized, centralized or federated ways. TSP verifiability requires two parts. Cryptographic verification establishes by computation that the VID maps to its keys and that the controlling endpoint holds the secret key corresponding to VID.PK_s, as VID.VERIFY requires. Appraisal is the assessing endpoint’s evaluation of the records a VID type publishes, such as its inception record and its rotation and pre-rotation events, and for instance, additional evidence from witnesses, against the endpoint’s own policy; the term is used in the sense of [[ref:RFC9334]] and [[ref:TCG-AF]].
+TSP requires that a VID be verifiable; it does not require that it be implemented in a specific decentralized, centralized or federated ways. TSP verifiability requires two parts. Cryptographic verification establishes by computation that the VID maps to its keys, as VID.VERIFY requires; that the controlling endpoint holds the secret key corresponding to VID.PK_s is then demonstrated by its signature. Appraisal is the assessing endpoint’s evaluation of the records a VID type publishes, such as its inception record and its rotation and pre-rotation events, and for instance, additional evidence from witnesses, against the endpoint’s own policy; the term is used in the sense of [[ref:RFC9334]] and [[ref:TCG-AF]].
 
 #### Cryptographic Non-Correlation
 
@@ -168,7 +168,7 @@ For example, if an adversary observes VIDs `VID_a0` of endpoint `A` and `VID_b0`
 
 #### VID Syntax
 
-TSP tries not to impose any additional syntax requirements beyond what any VID type already mandates. But for easier interoperability, we require that the VID format be either compliant DID format [[ref:DID]] or compliant URN format [[ref:RFC8141]].
+TSP does not impose syntax requirements beyond what a VID type already mandates, with one exception: for interoperability, a VID MUST be in DID syntax [[ref:DID]] or in URN syntax [[ref:RFC8141]]. An identifier of any other kind is carried in one of these two syntaxes; URN is always available for this purpose.
 
 TSP compares VIDs as exact strings and never treats two different strings as the same VID. Where a VID type gives one identifier more than one form, the VID in TSP is the form its resolution identifies it by, and that form is used in envelopes and relationship tables. Another form may appear only where a VID is introduced, as the long form of `did:peer:4` does in a referral or a nested `TSP_RFI`: it carries the document, it resolves to the short form, and the short form is the VID from then on.
 
@@ -186,9 +186,8 @@ VIDs MUST support operations by the controlling endpoint to map a VID of its own
 - Mapping to private key or keys used by signature signing: `VID.SK_s` or `VID.SK_s_i`, i = 1..K.
 
 VIDs MUST support operations by an assessing endpoint to map a VID of another endpoint to keys required by TSP.
-- Mapping to the public key used by VID verification: `VID.PK_s`.
 - Mapping to the public key used by PKAE: `VID.PK_e`.
-- Mapping to the public key or keys used by signature verification: `VID.PK_s`, or `VID.PK_s_i`, i = 1..K.
+- Mapping to the public key or keys used by signature verification, and by `VID.VERIFY`: `VID.PK_s`, or `VID.PK_s_i`, i = 1..K.
 
 Implementation of these mapping operations is VID type specific. When a VID has multiple signing keys, their order and the number of valid signatures required are determined by the VID type.
 
@@ -196,7 +195,7 @@ These operations return the assessing endpoint's current knowledge of the VID's 
 
 #### Verification
 VIDs MUST support an operation by an assessing endpoint to verify a VID of another endpoint: 
-- `VID.VERIFY` for TSP to verify that endpoint `A` has access to the corresponding secret key, `VID.SK_s`, using a PKC algorithm. VID types MAY use additional information in assessing the VID in the same `VID.VERIFY` operation.
+- `VID.VERIFY` for TSP to verify that `VID.PK_s` is bound to the VID under the rules of its VID type, so that a signature which verifies under `VID.PK_s` demonstrates possession of the corresponding secret key `VID.SK_s`. VID types MAY use additional information in assessing the VID in the same `VID.VERIFY` operation.
 
 Implementation of this mapping and verification operations is VID type specific.
 
@@ -218,7 +217,7 @@ An endpoint that needs to change a private VID MAY establish a new one rather th
 
 The following are examples of identifier types suitable for use as VIDs. They are informative and neither exhaustive nor privileged.
 
-- KERI AID: An Autonomic Identifier (AID) is self-certifying: it is derived from its own inception key state, and its key event log records every subsequent change. Rotation and pre-rotation are native to the log, which provides the verifiable provenance of the current key state from inception. An AID supports multiple signing keys with weighted signing thresholds. An AID is not a DID; it is used directly, and is also the basis of the `did:webs` method below. See [[ref:KERI]].
+- KERI AID: An Autonomic Identifier (AID) is self-certifying: it is derived from its own inception key state, and its key event log records every subsequent change. Rotation and pre-rotation are native to the log, which provides the verifiable provenance of the current key state from inception. An AID supports multiple signing keys with weighted signing thresholds. An AID is not a DID; as a VID it is carried in one of the two VID syntaxes, through the `did:webs` method below or as a URN. See [[ref:KERI]].
 
 - `did:webs`: Binds a KERI AID to a web-published DID document. Discovery and transport addresses come from the web location; key state, rotation, and provenance continue to be verified against the AID's key event log. See [[ref:DID-WEBS]].
 
@@ -261,7 +260,7 @@ TSP_Envelope = {TSP_Tag, TSP_Version, VID_sndr, VID_rcvr | NULL}
 
 The current version is `1.0`.
 
-VIDs in TSP are encoded with a variable length VID_String that consists of length followed by a bytestring of that length. Two types of identifier syntaxes, DID [[ref:DID]] and URN [[ref:RFC8141]], MUST be supported. Implementations MAY support additional syntaxes beyond these two types.
+VIDs in TSP are encoded with a variable length VID_String that consists of length followed by a bytestring of that length. Two types of identifier syntaxes, DID [[ref:DID]] and URN [[ref:RFC8141]], MUST be supported; no other syntax is used, as specified in [VID Syntax](#vid-syntax).
 
 The DID specification allows various DID Methods. The URN specification allows various URN namespaces. This specification does not mandate any particular DID Methods or URN namespaces but would benefit from such standardizations elsewhere. In all variations, if a TSP implementation does not support any type of VIDs, it SHOULD discard the TSP message.
 
