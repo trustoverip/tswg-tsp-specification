@@ -342,7 +342,7 @@ For details of the relationship forming TSP control messages, please refer to [S
 
 We outline the procedures for TSP message senders for the simple Direct Mode case in two parts: the initial message which establishes the relationship and the follow-up messages that occur within that established relationship.
 
-Endpoint `A`, which controls `VID_a` associated with Support System `A*`, acquires `VID_b` of Endpoint `B` through an [Out of Band introduction (OOBI)](#out-of-band-introductions), or a TSP [relationship forming message](#control-messages) of another existing relationship. `VID_b` is tied to Support System `B*`. Note that `A*` could be the same as or different than `B*`. If Endpoint `A` selects to employ `VID_a` to dispatch a TSP message to the Endpoint identified by `VID_b` for the first time, it will be establishing a unidirectional relationship denoted by `<VID_a, VID_b>`.
+Endpoint `A`, which controls `VID_a` associated with Support System `A*`, acquires `VID_b` of Endpoint `B` through an [Out of Band Introduction (OOBI)](#out-of-band-introductions), or a TSP [relationship forming message](#control-messages) of another existing relationship. `VID_b` is tied to Support System `B*`. Note that `A*` could be the same as or different than `B*`. If Endpoint `A` selects to employ `VID_a` to dispatch a TSP message to the Endpoint identified by `VID_b` for the first time, it will be establishing a unidirectional relationship denoted by `<VID_a, VID_b>`.
 
 The following is an example procedure that Endpoint `A` may follow when sending its inaugural message to `VID_b` using its own `VID_a`. This example is only illustrative. Implementors will need to pay consideration to the actual VID types, the chosen transport mechanism's requirements, and the requirements of applications they intend to support.
 
@@ -678,11 +678,11 @@ In this scheme, an endpoint maintains a list of relationships `(VID_0, VID_remot
 
 For a group of `K` member endpoints, there will be `K-1` bi-directional relationships at each endpoint. The total mesh group consists of `K(K-1)` relationships. If these are all simple Direct Mode relationships, each endpoint will use one VID for the group.
 
-Endpoints in such a group MAY also use Nested Mode and Routed Mode as they wish for each or all of these relationships.
+Endpoints in such a group may also use Nested Mode and Routed Mode as they wish for each or all of these relationships.
 
 Each TSP message is duplicated and individually encrypted (if confidential) over each relationship.
 
-The group membership management mechanism MAY be implemented using TSP relationships themselves as an introduction mechanism. For example, if `endpoint_0` has an existing relationship with each other member `endpoint_i, i = 1..K-1`, it may use those relationships to introduce the members to each other, so that they can establish relationships `(endpoint_i, endpoint_j), i, j in range of 1..K-1, i != j`.
+The group membership management mechanism may be implemented using TSP relationships themselves as an introduction mechanism. For example, if `endpoint_0` has an existing relationship with each other member `endpoint_i, i = 1..K-1`, it may use those relationships to introduce the members to each other, so that they can establish relationships `(endpoint_i, endpoint_j), i, j in range of 1..K-1, i != j`.
 
 See [Section 3.7](#out-of-band-introductions).
 
@@ -750,7 +750,7 @@ The result is a bi-directional relationship `(VID_a, VID_b)` in endpoint `A` and
 
 If endpoint `B` fails to verify `VID_a`, it SHOULD silently drop the message and MAY direct the transport layer to disconnect or otherwise block or filter out further incoming messages from `VID_a` for a period of time.
 
-If endpoint `B`, for any other reason, does not want to or can not engage with endpoint `A`, it MAY simply remain silent (if `B` does not want to give `A` any private information), or it MAY reply with a `TSP_RFD` message as specified in Section [7.1.7](#relationship-forming-decline-or-cancel) (if `B` is willing to risk additional information disclosure by providing `A` some useful information). 
+If endpoint `B`, for any other reason, does not want to or cannot engage with endpoint `A`, it MAY simply remain silent (if `B` does not want to give `A` any private information), or it MAY reply with a `TSP_RFD` message as specified in Section [7.1.7](#relationship-forming-decline-or-cancel) (if `B` is willing to risk additional information disclosure by providing `A` some useful information). 
 
 If endpoint `B` is OK with receiving the incoming messages from endpoint `A`, but declines to reply to endpoint `A` to establish the opposite direction relationship, it MAY simply remain silent. 
 
@@ -765,7 +765,7 @@ How long A retains an outstanding TSP_RFI is a local policy choice; endpoints ne
 It is possible that two endpoints `A` and `B` may initiate a TSP_RFI message to each other at roughly same time with the same pair of `VID_a` and `VID_b`. Under such a race condition, endpoint `A` may have sent an TSP_RFI for <VID_a, VID_b>, and while it is waiting for a TSP_RFA, receives a TSP_RFI for <VID_b, VID_a>. The endpoints MUST break this race condition based on the Digest field in the TSP_RFI. Both endpoints MUST compare the two Digest values as unsigned byte strings over the raw digest bytes, excluding the CESR derivation code and any text-domain encoding, and keep the TSP_RFI whose Digest is lower; the other TSP_RFI is discarded. If one digest is a proper prefix of the other, the shorter one is lower. The endpoint whose TSP_RFI was discarded then proceeds as the receiver of the kept TSP_RFI and responds with a TSP_RFA (or TSP_RFD) as specified above; the endpoint whose TSP_RFI was kept continues to wait for that reply.
 
 #### Relationship over a Routed Path
-Suppose endpoint `A` learns from another endpoint `B` through an Out of Band Introduction method the VID for `B`, say `VID_b`, together with a routing path, `{ …, VID_hopk, VID_exit}`. Endpoint `A` MUST use the following control message to form a relationship with `B`. Suppose the source VID that endpoint `A` uses is `VID_a`, and optionally endpoint `A` specifies a reply path `{ …,  VID_rhopk, VID_rexit}`, then the relationship `A` and `B` establishes is `(VID_a, VID_b)`.
+Suppose endpoint `A` learns from another endpoint `B` through an Out of Band Introduction method the VID for `B`, say `VID_b`, together with a routing path, `{ …, VID_hopk, VID_exit}`, endpoint `A` MUST use the following control message to form a relationship with `B`. Suppose the source VID that endpoint `A` uses is `VID_a`, and optionally endpoint `A` specifies a reply path `{ …,  VID_rhopk, VID_rexit}`, then the relationship `A` and `B` establishes is `(VID_a, VID_b)`.
 
 ``` text
 Out of Band Introduction: VID_b, VID_hop2, …, VID_hopk, VID_exit
@@ -1442,7 +1442,7 @@ Some transport mechanisms may require a preparation step (e.g. connection setup 
 
 The input to this operation is the transport address of a VID (either local or remote): `TSP_TRANSPORT_SETUP(VID.RESOLVEADDRESS)`. The return value of such a step can be a handle of the access point or a failure code. For bi-directional relationships, this operation is called twice, one for sending (with the remote VID) and another for receiving (with the local VID).
 
-If this call is for the sender and the corresponding `TSP_TRANSPORT_SEND` can do send operation without prior preparation, or if this call is for the receiver and the corresponding `TSP_TRANSPORT_RECEIVE` can do receive operation without prior preparation, then this step can be skipped. If a caching mechanism is in use and the necessary access point is being cached, this step can be a NOP.
+If this call is for the sender and the corresponding `TSP_TRANSPORT_SEND` can do send operations without prior preparation, or if this call is for the receiver and the corresponding `TSP_TRANSPORT_RECEIVE` can do receive operations without prior preparation, then this step can be skipped. If a caching mechanism is in use and the necessary access point is being cached, this step can be a NOP.
 
 - `TSP_TRANSPORT_SEND`: called by the TSP layer to send one TSP message
 
@@ -1506,7 +1506,7 @@ For the receiver's identity, covered by the signature, the basis differs. ESSR, 
 The property — receiver unforgeability, in the terms of [[ref:ESSR]] — is retained because the two bindings compose. To assert that a different message was received, a receiver would have to produce a plaintext and a key pair reproducing the ciphertext the sender signed. In HPKE-Base that ciphertext verifies only under associated data naming the sender's and receiver's VIDs as they appear in the envelope, so any such plaintext would be bound to the same two parties. In Sealed Box the plaintext would itself have to be a well-formed payload naming the sender's VID, since a verifier checks that field against the envelope and the signature. No scheme specified here admits a collision meeting these constraints. Since the sender's VID is also carried in the confidential payload under HPKE-Base, the two bindings are independent, and an implementation that does not wish to rely on the associated-data handling of a newer HPKE implementation obtains the same property from the payload check alone.
 
 ### Key Compromise and Recovery
-A VID has keys with distinct roles: a signing key, a decryption key, and the authority to change them. What can be recovered depends on which is compromised, and claims about recovery should be considered in that context. TSP requires that rotation authority be separate from the signing key ([VID General Requirements](#vid-general-requirements)).
+A VID has a signing key, a decryption key, and the authority to change them. What can be recovered depends on which is compromised, and claims about recovery should be considered in that context. TSP requires that rotation authority be separate from the signing key ([VID General Requirements](#vid-general-requirements)).
 
 Given that separation, an endpoint whose signing or decryption key is compromised can restore the security of its future communication by rotating the compromised key. This property is known as post-compromise security. Recovery is not global: it takes effect with respect to each peer independently, when that peer obtains the new key state. Until then the peer holds key state that is stale but internally consistent, and a message signed with the compromised key verifies without any indication of error.
 
