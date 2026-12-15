@@ -356,7 +356,7 @@ The following is an example procedure that Endpoint `A` may follow when sending 
     - It MAY optionally also contain other user data. In other words, applications do not have to wait for a round trip delay for relationship establishment.
 - Step 4: Use the retrieved transport information in Step 1 to establish a means of transport, if not yet available. Note that this step will be significantly different depending on the details of the transport mechanism of choice. [Section 10](#transports) discusses additional transport considerations.
 - Step 5: Send the TSP message.
-- Step 5: Update relationship table with `<VID_a, VID_b>`.
+- Step 6: Update relationship table with `<VID_a, VID_b>`.
 
 For subsequent messages, the procedure is simpler:
 
@@ -380,7 +380,7 @@ If endpoint `B` receives a TSP message of the generic form `{... VID_sndr, VID_r
 - Step 4: Verify, and appraise `VID_sndr` using additional information and processes specific to the VID.
 - Step 5: Verify the `TSP_Signature`.
 - Step 6: Decrypt the `TSP_Payload_Ciphertext`. A decryption failure is also a verification failure.
-- Step 7: For both PKAE variants, retrieve the sender VID from the decrypted payload plaintext and verify that it matches `VID_sndr`. If the payload is non-confidential, the sender VID field MAY be NULL; if it is not NULL, verify that it matches `VID_sndr`.
+- Step 7: For both HPKE and Sealed Box, retrieve the sender VID from the decrypted payload plaintext and verify that it matches `VID_sndr`.
 - Step 8: Process the rest of the control fields.
 - Step 9: Return the payload to the upper layer application.
 
@@ -425,7 +425,7 @@ Outer_Message = {Envelope_0, Payload_0, Signature_0},
 Inner_Message = {Envelope_1, Payload_1, Signature_1}, 
 Nested_Message = {Envelope_0, Control_Fields_0, TSP_SEAL_0(Inner_Message), Signature0}
 ```
-`TSP_SEAL_0` indicates that the `TSP_SEAL` operation uses the outer message sender's keys. `Control_Fields_0` indicates the control fields of the outer message payload.
+`TSP_SEAL_0` indicates that the `TSP_SEAL` operation takes the outer message's envelope VIDs, and so uses the outer relationship's keys. `Control_Fields_0` indicates the control fields of the outer message payload.
 
 In this scheme, the outer message MUST be confidential: the inner message is carried in the outer message's encrypted payload, and it is this outer encryption that conceals the inner message's metadata. We do not otherwise restrict the structures of the inner and outer messages. In particular, the inner message itself MAY be a non-confidential (signed-only) message, since the outer encryption already protects its contents in transit. Applications should note that in that case the confidentiality of the inner payload derives entirely from the outer relationship — it is protected under the outer relationship's keys, not the inner relationship's.
 
@@ -521,7 +521,7 @@ The VID hop list MUST be in the control payload fields.
 
 Each intermediary processes the received TSP message `{VID_sndr, VID_rcvr, Payload}` normally and after `TSP_OPEN` it MUST process the control payload information to see if routing hops are present. If they are, the intermediary MAY consult other administrative or operational conditions then decide to forward the message payload to the next hop identified by the first VID in the list. The forwarded message will use that VID as `VID_rcvr` and remove it from the list before forwarding.
 
-If the confidential payload fields are chosen for the routing fields, then for any third party, this message appears as a normal TSP message in the form of `{VID_sndr, VID_rcvr, Ciphertext, Signature}`.
+When the payload is confidential, the hop list is inside the ciphertext, and to any third party the message is indistinguishable from any other TSP message: `{VID_sndr, VID_rcvr, Ciphertext, Signature}`.
 
 ### Direct Neighbor Relationship and Routing
 
@@ -617,7 +617,7 @@ Note that the intermediaries (or intermediary) have visibility to `VID_a2` and `
 
 Now the destination `B` has a Direct Mode message from the source with `VID_a2` and addressed to its own `VID_b2` and can perform the same procedure as specified in [Section 3](#messages) to ensure authenticity and confidentiality, and establish the corresponding relationship `<VID_a2, VID_b2>`. In terms of metadata privacy, `VID_a2` and `VID_b2` are not visible to third parties but are visible to intermediaries. 
 
-To minimize potential risks of exposure, the intermediaries SHOULD not process the endpoint-to-endpoint VIDs `VID_a2` and `VID_b2` and MUST NOT store `VID_a2` and `VID_b2` in any persistent storage.
+To minimize potential risks of exposure, the intermediaries SHOULD NOT process the endpoint-to-endpoint VIDs `VID_a2` and `VID_b2` and MUST NOT store `VID_a2` and `VID_b2` in any persistent storage.
 
 As described in [Section 4](#nested-messages), endpoints may use nested messages to further strengthen metadata privacy. This is also true for routed messages. In the next section, we specify such a nested method such that contextual VIDs between endpoints `A` and `B` can be hidden from the intermediaries as well.
 
@@ -700,7 +700,7 @@ This section is normative.
 
 This section specifies control payload fields that are required for the proper functioning of TSP. TSP Messages that carry such *control fields* can be informally referred to as *Control Messages*. This naming convention is not exactly precise however as what we typically consider fields, such as VID_sndr and VIDs of intermediary hops, are also payload fields used for TSP control functions. To contrast with the payload fields used for control functions, we refer other fields in the payload *data fields*.
 
-TSP defines a set of payload types. TSP payload type codes are allocated only by this specification, in coordination with [[ref:CESR]]. Higher layers define their own content within the `TSP_GEN` (data), which TSP carries opaquely. `TSP_CTL` is a TSP control message in generic form; its use is reserved to this specification. This structure ensures a standardized approach for the essential components of the message while allowing adaptability for specific use cases or additional requirements at the higher layer. 
+TSP defines a set of payload types. TSP payload type codes are allocated only by this specification, in coordination with [[ref:CESR]]. Higher layers define their own content within the `TSP_GEN` payload, which TSP carries opaquely. `TSP_CTL` is a TSP control message in generic form; its use is reserved to this specification. This structure ensures a standardized approach for the essential components of the message while allowing adaptability for specific use cases or additional requirements at the higher layer. 
 
 ### Relationship Forming Protocol
 #### TSP Digest
@@ -737,7 +737,7 @@ Payload fields:
     - Digest = TSP_DIGEST
     - Nonce_Field = Nonce
 ```
-This `TSP_RFI` is required for forming a relationship between two *direct* endpoints. It is not permissible that one endpoint which has learned a VID of the other simply starts with an application level message without first having an exchange of TSP control messages. If an endpoint receives an application message destined to one its legitimate VIDs, but it has not established a relationship from the source VID in the message to its own VID (i.e. the destination VID in the message), it SHOULD drop the message.
+This `TSP_RFI` is required for forming a relationship between two *direct* endpoints. It is not permissible that one endpoint which has learned a VID of the other simply starts with an application level message without first having an exchange of TSP control messages. If an endpoint receives an application message destined to one of its legitimate VIDs, but it has not established a relationship from the source VID in the message to its own VID (i.e. the destination VID in the message), it SHOULD drop the message.
 
 Endpoint `B` retrieves and verifies `VID_a`, and if agrees, replies with the following:
 ``` text
@@ -770,7 +770,8 @@ Suppose endpoint `A` learns from another endpoint `B` through an Out-Of-Band Int
 
 ``` text
 Out-Of-Band Introduction: VID_b, VID_hop2, …, VID_hopk, VID_exit
-The relationship forming message = [VID_a, VID_b, …, VID_hopk, VID_exit, Payload]
+The relationship forming message = [VID_a1, VID_hop1, VID_hop2, …, VID_hopk, VID_exit, [VID_a, VID_b, Payload]],
+where VID_hop1 is the first hop chosen by A, as in Section 5.2.
 
 Payload fields:
     - Type = TSP_RFI
@@ -782,7 +783,9 @@ Payload fields:
 Endpoint `B` retrieves and verifies `VID_a`, and if agrees, replies with the following:
 
 ``` text
-Return message: [VID_b, VID_a, …, VID_rhopk, VID_rexit, Payload]
+Return message: [VID_b1, VID_rhop1, …, VID_rhopk, VID_rexit, [VID_b, VID_a, Payload]],
+where VID_rhop1 is the first hop chosen by B.
+
 Payload fields:
     - Type = TSP_RFA
     - Digest = Digest of the corresponding `TSP_RFI`
@@ -804,7 +807,7 @@ Endpoint `A` sends to `B` this relationship forming message:
 
 ``` text
 Message: [VID_a0, VID_b0, …, Payload], 
-we omitted the optional route path VID list so this can either a Direct or Routed message.
+we omitted the optional route path VID list so this can be either a Direct or Routed message.
 
 Payload fields:
     - Type = TSP_RFI
@@ -866,11 +869,11 @@ The new relationship formed by the above control message exchange is: `(VID_a1, 
 
 The outer relationship can be either direct or over routed mode, the same procedure applies. Similarly, the outer relationship itself can be a nested relationship, the same procedure applies. The resulting new relationship can only be used for nested messages with the coupled outer relationship.
 
-A same procedure can also be used for creating new parallel relationships with the following messages below. Here the outer relationship is `(VID_a0, VID_b0)`; the existing nested relationship is `(VID_a1, VID_b1)`; the new relationship being created is `(VID_a2, VID_b2)` that is nested inside the same outer relationship.
+The same procedure can also be used for creating new parallel relationships with the following messages below. Here the outer relationship is `(VID_a0, VID_b0)`; the existing nested relationship is `(VID_a1, VID_b1)`; the new relationship being created is `(VID_a2, VID_b2)` that is nested inside the same outer relationship.
 
 ``` text
 Message: [VID_a0, VID_b0, …, [VID_a1, VID_b1, Payload]], 
-we omitted the optional route path VID list so this can either a Direct or Routed message.
+we omitted the optional route path VID list so this can be either a Direct or Routed message.
 
 Payload fields:
     - Type = TSP_RFI
@@ -914,7 +917,7 @@ When `B` Receives a cancellation:
 
 If the relationship is `(VID_b, VID_a)` in `B`: `B` SHOULD reply with `TSP_RFD` and then remove the relationship from its local relationship table.
 
-If the relationship is `<VID_a, VID_b>` in `B`: `B` SHOULD remove the relationship but does not need to send a reply.
+If the relationship is unidirectional in B, formed by A's TSP_RFI and not yet accepted: `B` SHOULD remove the relationship but does not need to send a reply.
 
 A receiver MUST recognize a `TSP_RFD` whose Digest equals either the Digest or the Reply_Digest of the relationship. If the Digest matches neither, or the relationship does not exist, `B` SHOULD ignore the cancellation request.
 
@@ -926,7 +929,7 @@ Payload fields:
     - Type = TSP_RFD
     - Digest = Digest from the corresponding `TSP_RFI`
 ```
-### Relationship Events
+### Relationship Maintenance
 
 #### Padding Message
 
