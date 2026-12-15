@@ -615,7 +615,7 @@ This message is routed transparently by the intermediaries (or a single intermed
 
 Note that the intermediaries (or intermediary) have visibility to `VID_a2` and `VID_b2` but not to `Payload_e2e` if it is embedded in the confidential payload fields.
 
-Now the destination `B` has a Direct Mode message from the source with `VID_a2` and addressed to its own `VID_b2` and can perform the same procedure as specified in [Section 3](#messages) to ensure authenticity and confidentiality, and establish the corresponding relationship `<VID_a2, VID_b2>`. In terms of metadata privacy, `VID_a2` and `VID_b2` are not visible to third parties but are visible to intermediaries. 
+Now the destination `B` has a Direct Mode message from the source with `VID_a2` and addressed to its own `VID_b2` and can perform the same procedure as specified in [Section 3](#messages) to ensure authenticity and confidentiality, and establish the corresponding relationship `<VID_b2, VID_a2>`. In terms of metadata privacy, `VID_a2` and `VID_b2` are not visible to third parties but are visible to intermediaries. 
 
 To minimize potential risks of exposure, the intermediaries SHOULD NOT process the endpoint-to-endpoint VIDs `VID_a2` and `VID_b2` and MUST NOT store `VID_a2` and `VID_b2` in any persistent storage.
 
@@ -917,7 +917,7 @@ When `B` Receives a cancellation:
 
 If the relationship is `(VID_b, VID_a)` in `B`: `B` SHOULD reply with `TSP_RFD` and then remove the relationship from its local relationship table.
 
-If the relationship is unidirectional in B, formed by A's TSP_RFI and not yet accepted: `B` SHOULD remove the relationship but does not need to send a reply.
+If the relationship is unidirectional in `B`, formed by `A`'s TSP_RFI and not yet accepted: `B` SHOULD remove the relationship but does not need to send a reply.
 
 A receiver MUST recognize a `TSP_RFD` whose Digest equals either the Digest or the Reply_Digest of the relationship. If the Digest matches neither, or the relationship does not exist, `B` SHOULD ignore the cancellation request.
 
@@ -1001,11 +1001,11 @@ TSP implementations MUST support Ed25519.
 
 #### Post-Quantum Signatures
 
-TSP supports post-quantum digital signatures using ML-DSA-65 (Module-Lattice-Based Digital Signature Algorithm, security category 3), as defined in [[ref:FIPS204]] (also known as CRYSTALS-Dilithium). An endpoint uses ML-DSA-65 or Ed25519 according to the signature key type of its VID. The signature encoding is specified in [ML-DSA-65 Signature](#ml-dsa-65-signature). TSP implementations MUST support ML-DSA-65.
+TSP supports post-quantum digital signatures using ML-DSA-65 (Module-Lattice-Based Digital Signature Algorithm, security category 3), as defined in [[ref:FIPS204]] (also known as CRYSTALS-Dilithium). An endpoint uses ML-DSA-65 or Ed25519 according to the signature key type of its VID. TSP uses pure ML-DSA-65, `ML-DSA.Sign` and `ML-DSA.Verify` of [[ref:FIPS204]], not the pre-hash variant HashML-DSA, with an empty context string. The signature encoding is specified in [ML-DSA-65 Signature](#ml-dsa-65-signature). TSP implementations MUST support ML-DSA-65.
 
 ### Public-Key Authenticated Encryption
 
-TSP uses strong public key encryption schemes that supports IND-CCA2 (Indistinguishability under Adaptive Chosen Ciphertext Attack). These schemes are also called Integrated Encryption Schemes (IES), ECIES if using Elliptic Curves, or Hybrid Public Key Encryption (HPKE) since they combine public key cryptography with the efficiency of symmetric key encryption/decryption operations. These schemes follow similar designs that incorporate a key exchange mechanism (KEM), a key derivation function (KDF), and a symmetric encryption scheme using the ephemeral derived key, or formalized as an Authenticated Encryption with Associated Data (AEAD) function. The use of AEAD also leads to the acronym PKAE (public-key authenticated encryption). We use the term PKAE as a general term for this class of algorithms.  
+TSP uses strong public key encryption schemes that supports IND-CCA2 (Indistinguishability under Adaptive Chosen Ciphertext Attack). These schemes are also called Integrated Encryption Schemes (IES), ECIES if using Elliptic Curves, or Hybrid Public Key Encryption (HPKE) since they combine public key cryptography with the efficiency of symmetric key encryption/decryption operations. These schemes follow similar designs that incorporate a key encapsulation mechanism (KEM), a key derivation function (KDF), and a symmetric encryption scheme using the ephemeral derived key, or formalized as an Authenticated Encryption with Associated Data (AEAD) function. We use the term PKAE as a general term for this class of algorithms.  
 
 #### TSP Encryption and Decryption Primitives
 
@@ -1016,11 +1016,11 @@ Ciphertext = TSP_SEAL(VID_sndr, VID_rcvr, Plaintext)
 Plaintext = TSP_OPEN(VID_sndr, VID_rcvr, Ciphertext)
 ```
 
-This section specifies all PKAE schemes that TSP implementations MUST or optionally SHOULD support.
+This section specifies the PKAE schemes of TSP: the HPKE configurations, which TSP implementations MUST support, and the Libsodium Sealed Box, whose support is optional.
 
 #### Hybrid Public Key Encryption (HPKE) 
 
-HPKE is a draft standard defined in IETF [[ref:HPKE]] which formalizes and generalizes similar schemes and implementations that support encryption of messages for a receiver with a public-private key pair. [[ref:HPKE]] defines a framework from which we specify a subset of concrete configuration to best meet TSP requirements. HPKE uses modern cryptographic algorithms and has been studied with proofs of IND-CCA2 security. The HPKE-Base mode does not use sender authentication in the HPKE itself. The algorithms in a HPKE suite are KEM (Key Exchange Mechanism), KDF (Key Derivation Function), and AEAD (Authenticated Encryption with Associated Data function). Schemes that follow [[ref:HPKE]] have seen adoption in Messaging Layer Security [[ref:RFC9420]] and TLS Encrypted ClientHello [[ref:RFC9849]].
+HPKE is a draft standard defined in IETF [[ref:HPKE]] which formalizes and generalizes similar schemes and implementations that support encryption of messages for a receiver with a public-private key pair. [[ref:HPKE]] defines a framework from which we specify a subset of concrete configuration to best meet TSP requirements. HPKE uses modern cryptographic algorithms and has been studied with proofs of IND-CCA2 security. The HPKE-Base mode does not use sender authentication in the HPKE itself. The algorithms in a HPKE suite are KEM (Key Encapsulation Mechanism), KDF (Key Derivation Function), and AEAD (Authenticated Encryption with Associated Data function). Schemes that follow [[ref:HPKE]] have seen adoption in Messaging Layer Security [[ref:RFC9420]] and TLS Encrypted ClientHello [[ref:RFC9849]].
 
 TSP implementations MUST support HPKE-Base mode as defined in this document.
 
@@ -1081,7 +1081,7 @@ Post-quantum support in TSP is not a separate mode — it is HPKE-Base with the 
 
 #### Libsodium Sealed Box
 
-Libsodium is a popular open source software library that is a fork of [[ref:NaCl]]. Among many modern and easy-to-use cryptographic tools, it provides an implementation of a crypto\_box primitive that is essentially a non-standardized PKAE scheme. We specify a way for TSP to use the Libsodium Sealed Box API as a PKAE choice here because of its popularity. However, since the sealed box API is not standard alongside the fact that the Libsodium community is also implementing HPKE options in parallel, implementors SHOULD consider migrating to the HPKE option specified in this document. We MAY remove this option in the future.
+Libsodium is a popular open source software library that is a fork of [[ref:NaCl]]. Among many modern and easy-to-use cryptographic tools, it provides an implementation of a `crypto_box` primitive that is essentially a non-standardized PKAE scheme. We specify a way for TSP to use the Libsodium Sealed Box API as a PKAE choice here because of its popularity. However, since the sealed box API is not standard alongside the fact that the Libsodium community is also implementing HPKE options in parallel, implementors SHOULD consider migrating to the HPKE option specified in this document. We may remove this option in the future.
 
 ##### Sealed Box
 
@@ -1143,7 +1143,7 @@ All TSP implementations MUST support the following secure hash and digest functi
 
 - SHA2-256 [[ref:FIPS180-4]]
 
-- Blake2b [[ref:RFC7693]]
+- Blake2b-256 [[ref:RFC7693]]
 
 ## Serialization and Encoding
 This section is normative.
@@ -1173,7 +1173,7 @@ The TSP protocol code is `YTSP-` which is unique in the CESR code and is used in
 The NULL VID is encoded as `4BAA`.
 
 ::: note
-CESR uses a unit of 4 Base64 letters (Quadlet) to represent an equivalent unit of 3 bytes in binary (Triplet). Therefore, a two letter count code `0E##` in text domain provides a value in range of 0 to 4095 (`64 x 64 - 1`) where each unit is a quadlet/triplet. The corresponding value in actual bytes in binary is 12,285 (`4095 x 3`). Similarly, `--E#####` provides 0 to 1,073,741,823 (`64^5 - 1`) quadlets/triplets which corresponds to 3,221,225,469 bytes in binary.
+CESR uses a unit of 4 Base64 letters (Quadlet) to represent an equivalent unit of 3 bytes in binary (Triplet). Therefore, a two letter count code `-E##` in text domain provides a value in range of 0 to 4095 (`64 x 64 - 1`) where each unit is a quadlet/triplet. The corresponding value in actual bytes in binary is 12,285 (`4095 x 3`). Similarly, `--E#####` provides 0 to 1,073,741,823 (`64^5 - 1`) quadlets/triplets which corresponds to 3,221,225,469 bytes in binary.
 :::
 
 ### TSP Payload Encoding
@@ -1276,7 +1276,7 @@ HPKE-Base Cipher |long length ciphertext | '7AAF####' | lead pad size 0
 HPKE-Base Cipher |long length ciphertext | '8AAF####' | lead pad size 1
 HPKE-Base Cipher |long length ciphertext | '9AAF####' | lead pad size 2
 
-The short length `##` counts for ciphertext up to 4095 quadlets/triplets and `#####` for up to 1,073,741,823 quadlets/triplets.
+The short length `##` counts for ciphertext up to 4095 quadlets/triplets and `####` for up to 16,777,215 quadlets/triplets.
 
 ##### HPKE-Base Mode Ciphertext
 The HPKE ciphertext consists of the concatenation of the Encapsulated Key structure `enc` and the encrypted payload `ct`.
@@ -1287,15 +1287,6 @@ HPKE-Base:
 enc, ct = SealBase(pkR, info, aad, pt)
 return CONCAT(enc, ct)
 ```
-
-The `enc` is defined by [[ref:HPKE]] which contains identifiers for KEM, KDF and AEAD functions and a bytestring for the encapsulated key.
-
-Name | Data Type | Value Registry | Description
-----:|----:|--------:|--------:
-kem\_id | uint | HPKE KEM IDs Registry | Identifier for the KEM
-kdf\_id | uint | HPKE KDF IDs Registry | Identifier for the KDF ID
-aead\_id | uint | HPKE AEAD IDs Registry | Identifier for the AEAD ID
-enc | bstr | NA | Encapsulated key defined by HPKE
 
 The ID values that MUST be supported by TSP:
 Primitive | Code | Description
@@ -1427,7 +1418,7 @@ The TSP Signature is encoded as an attachment group in CESR. TSP allows multiple
 
 #### Ed25519 Signature
 
-An Ed25519 (EdDSA) signature is always 64 bytes. Within the indexed signature group it is encoded with the code `B#` — the character B identifying an Ed25519 indexed signature, followed by one Base64 character giving the index of the signing key in the VID's key list — then 2 lead bytes and the 64-byte signature in binary. The full primitive is 88 characters in the text domain (66 bytes in binary), i.e. 22 triplets.
+An Ed25519 (EdDSA) signature is always 64 bytes. Within the indexed signature group it is encoded with the code `B#` — the character B identifying an Ed25519 indexed signature, followed by one Base64 character giving the index of the signing key in the VID's key list — then the 64-byte signature. The two code characters take the place of the two pad characters that align 64 bytes to 24 bits (pad size 2), so the full primitive is 88 characters in the text domain (66 bytes in binary), i.e. 22 triplets.
 
 #### ML-DSA-65 Signature
 
@@ -1450,7 +1441,7 @@ In this section, we define a generic transport service interface that the TSP la
 
 Some transport mechanisms MAY require a preparation step (e.g. connection setup or login) before any message can be sent. This step is optional or can be a NOP.
 
-The input to this operation is the transport address of a VID (either local or remote): TSP\_TRANSPORT\_PREPARE(`VID.RESOLVEADDRESS`). The return value of such a step can be a handle of the access point or a failure code. For bi-directional relationships, this operation is called twice, one for sending (with the remote VID) and another for receiving (with the local VID).
+The input to this operation is the transport address of a VID (either local or remote): `TSP_TRANSPORT_SETUP(VID.RESOLVEADDRESS)`. The return value of such a step can be a handle of the access point or a failure code. For bi-directional relationships, this operation is called twice, one for sending (with the remote VID) and another for receiving (with the local VID).
 
 If this call is for the sender and the corresponding `TSP_TRANSPORT_SEND` can do send operation without prior preparation, or if this call is for the receiver and the corresponding `TSP_TRANSPORT_RECEIVE` can do receive operation without prior preparation, then this step can be skipped. If a caching mechanism is in use and the necessary access point is being cached, this step can be a NOP.
 
@@ -1460,11 +1451,11 @@ This operation may return success or a failure code. The input to this operation
 
 - `TSP_TRANSPORT_RECEIVE`: called by the transport layer to trigger the TSP layer to process a received message.
 
-The input to this operation is the TSP relationship and a TSP message. 
+The input to this operation is the handle of the transport on which the message arrived and a TSP message. 
 
 - `TSP_TRANSPORT_TEARDOWN`: called by the TSP layer to remove what was set up in the `TSP_TRANSPORT_SETUP` step. This is optional and can be a NOP.
 
-- `TSP_TRANSPORT_EVENT`: called by the transport layer to report events to the TSP layer, e.g. errors. The input to this operation is the relationship and respective event information data structure.
+- `TSP_TRANSPORT_EVENT`: called by the transport layer to report events to the TSP layer, e.g. errors. The input to this operation is the handle of the transport and the respective event information data structure.
 
 For each transport mechanism supported, TSP implementations instantiate these operations in a way that facilitates interoperability.
 
@@ -1525,7 +1516,7 @@ Whether that key state is obtained by the TSP implementation or by the VID imple
 #### Obtaining Current Key State
 Some VID implementations maintain and distribute current key state independently — e.g. by observing a peer's published key history, comparing what independent observers report, and treating a conflicting history as evidence rather than as an error to be resolved by choosing one. An endpoint in such a deployment need do nothing: its key mappings reflect the change, and messages that failed during the interval simply resume verifying.
 
-An endpoint that instead resolves key state on demand — returning to the VID's provenance chain for itself —  must determine for itself when to do so, and its exposure is bounded by how promptly it does. It has three occasions: when a message fails to verify, when a message arrives after a long silence, and on its own schedule. The first two are the common cases and cost nothing when nothing is happening. The third matters against an adversary that sends messages which verify under the superseded key, since such messages produce neither a failure nor a silence, and only an occasion that is independent of received traffic will fire.
+An endpoint that instead resolves key state on demand — returning to the VID's provenance chain for itself —  must determine for itself when to do so, and its exposure is bounded by how promptly it does. [Key Update](#key-update) gives it two occasions: a message that fails to verify, and a message that arrives after a long silence. Both are common cases, and both cost nothing while nothing is happening. Neither fires against an adversary that keeps sending messages that verify under the superseded key, since those messages produce no failure and no silence. That adversary is caught only by a third occasion: resolving on the endpoint's own schedule, independent of received traffic.
 
 An endpoint reduces its exposure further by resolving over a path independent of the one carrying TSP messages, and by consulting more than one source and comparing what they return. An adversary must then control several channels at once rather than one. Where the paths are not in fact independent — as they may not be if both traverse the same network — the benefit is correspondingly smaller.
 
@@ -1665,7 +1656,7 @@ TSP sets no maximum message size, and the sizes an encoding permits are large. A
 
 **[[def:DID-PEER-4]]**. DID Peer Numalgo 4, Decentralized Identity Foundation, November 2023, https://github.com/decentralized-identity/did-peer-4/tree/v0.1.4.
 
-**[[def:ESSR]]**. Authenticated Encryption in the Public-Key Setting: Security Notations and Analyses, *Jee Hea An*, Cryptology ePrint Archive, Paper 2001/079. https://eprint.iacr.org/2001/079.
+**[[def:ESSR]]**. Authenticated Encryption in the Public-Key Setting: Security Notions and Analyses, *Jee Hea An*, Cryptology ePrint Archive, Paper 2001/079. https://eprint.iacr.org/2001/079.
 
 **[[def:NaCl]]**. The security impact of a new cryptographic library, *D. J. Bernstein, Tanja Lange, Peter Schwabe*, LATINCRYPT 2012. https://nacl.cr.yp.to/.
 
@@ -1877,7 +1868,7 @@ payload
 
 #### direct-hpke-base
 
-The same message under HPKE-Base. The aad is CONCAT(TSP_Version, VID_sndr, VID_rcvr), which is exactly the envelope preceding the ciphertext; info is the five bytes YTSP-. The ciphertext field is enc followed by ct, with the AEAD tag inside ct. See Sections 8.2.2, 9.1 and 9.2.10.
+The same message under HPKE-Base. The aad is CONCAT(TSP_Version, VID_sndr, VID_rcvr), which is the envelope preceding the ciphertext without its TSP_Tag; info is the five bytes YTSP-. The ciphertext field is enc followed by ct, with the AEAD tag inside ct. See Sections 8.2.2, 9.1 and 9.2.10.
 
 ``` text
 sender     alice
@@ -1974,7 +1965,7 @@ payload
 
 #### control-rfd
 
-A TSP_RFD. It carries one digest, naming the relationship being cancelled, and no nonce: the nonce this message once had was removed, since a cancellation needs no freshness of its own. See Sections 7.1.7 and 9.2.14.
+A TSP_RFD. It carries one digest, naming the relationship being cancelled, and no nonce. See Sections 7.1.7 and 9.2.14.
 
 ``` text
 sender     alice
@@ -1998,7 +1989,7 @@ payload
 
 #### control-rfi-sealed-box
 
-A TSP_RFI under the libsodium sealed box, the suite the specification keeps only for existing implementations. One payload rule differs from HPKE-Base: the Digest is Blake2b-256, whose CESR code is F rather than I. See Sections 7.1.2, 8.2.3, 8.3 and 9.2.14.
+A TSP_RFI under the libsodium sealed box, the suite the specification keeps only for existing implementations. This vector uses Blake2b-256, whose CESR code is F rather than I. See Sections 7.1.2, 8.2.3, 8.3 and 9.2.14.
 
 ``` text
 sender     alice
