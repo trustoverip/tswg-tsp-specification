@@ -117,7 +117,7 @@ In TSP, these properties are defined within the context of a directional [[ref: 
 
 TSP messages always assure authenticity, optionally confidentiality, and if utilized, metadata privacy. The authenticity and confidentiality goals are achieved by a scheme combining public key authenticated encryption (PKAE) and a signature. The metadata privacy protections are achieved by nested TSP messages and routed messages through intermediaries.
 
-The authenticity TSP assures binds both parties: a message attests not only that it was composed by the controller of the sender's VID, but that it was composed for the controller of the receiver's VID. It can therefore neither be attributed to a sender who did not compose it, nor claimed by a receiver to whom it was not addressed, nor disowned by the sender who did.
+The authenticity TSP assures binds both parties: a message attests not only that it was composed by the controller of the sender's VID, but that it was composed for the controller of the receiver's VID. It can therefore neither be attributed to a sender who did not compose it, nor claimed by a receiver to whom it was not addressed, nor disowned by the sender who did, so long as the sender's signing key is not compromised.
 
 ### Use of Formats
 
@@ -127,7 +127,7 @@ TSP uses [[ref:CESR]] encoding for the envelope, payload structure and signature
 
 We introduce the notation `“{a, b, c}”` as a concatenation of CESR encoded objects. It is also denoted as `CONCAT` in pseudo code. This does not mean that the data objects have to or are always represented in a concatenated form, but because CESR encoding is self-framed and composable, the actual concatenation can be performed when needed. With that caution, we will follow this method throughout this specification. We use the special value `NULL` to represent an empty string in text or the absence of a data object. Also caution that an empty data field MAY be represented in encodings when it is transmitted. This is because TSP payload encoding use fixed field structure and the absence of a field is represented with a specific code point.
 
-We also utilize text format for clarity and illustrative purposes within this specification. However, it should be understood that such text-based descriptions are solely to illustrate how the messages are structured. Implementors should be aware of other formats in which cryptographic primitives are operated on or the various ways the message can be encoded for transport. For more details on serialization and encoding, please refer to [Section 9](#serialization-and-encoding).
+We also utilize text format for clarity and illustrative purposes within this specification. However, it should be understood that such text-based descriptions are solely to illustrate how the messages are structured. Implementors should be aware of other formats in which cryptographic primitives are operated on or the various ways the message can be encoded for transport. For more details on serialization and encoding, please refer to [Section 9](#serialization-and-encoding). This specification names protocol elements as `TSP_XYZ`, for example `TSP_RFI`. Section 9 maps each name to the CESR code that appears on the wire, for example `XRFI`. Keeping the two apart confines changes to the CESR code table to Section 9.
 
 ## Verifiable Identifiers
 
@@ -158,7 +158,7 @@ A VID intended for public use MUST support key rotation, and MUST support verifi
 
 A VID intended for private use between endpoints that already have an established TSP relationship need not meet these requirements. Such VIDs are verified within the existing relationship rather than by public resolution, and MAY be simple and static; an endpoint that wishes to change such a VID discards it and establishes a new one.
 
-TSP requires that a VID be verifiable; it does not require that it be implemented in a specific decentralized, centralized or federated ways. TSP verifiability requires two parts. Cryptographic verification establishes by computation that the VID maps to its keys and that the controlling endpoint holds the secret key corresponding to VID.PK_s, as VID.VERIFY requires. Appraisal is the assessing endpoint’s evaluation of the records a VID type publishes, such as its inception record and its rotation and pre-rotation events, and for instance, additional evidence from witnesses, against the endpoint’s own policy; the term is used in the sense of [[ref:RFC9334]] and [[ref:TCG-AF]].
+TSP requires that a VID be verifiable; it does not require that it be implemented in a specific decentralized, centralized or federated ways. TSP verifiability requires two parts. Cryptographic verification establishes by computation that the VID maps to its keys, as VID.VERIFY requires; that the controlling endpoint holds the secret key corresponding to VID.PK_s is then demonstrated by its signature. Appraisal is the assessing endpoint’s evaluation of the records a VID type publishes, such as its inception record and its rotation and pre-rotation events, and for instance, additional evidence from witnesses, against the endpoint’s own policy; the term is used in the sense of [[ref:RFC9334]] and [[ref:TCG-AF]].
 
 #### Cryptographic Non-Correlation
 
@@ -168,7 +168,9 @@ For example, if an adversary observes VIDs `VID_a0` of endpoint `A` and `VID_b0`
 
 #### VID Syntax
 
-TSP tries not to impose any additional syntax requirements beyond what any VID type already mandates. But for easier interoperability, we require that the VID format be either compliant DID format [[ref:DID]] or compliant URN format [[ref:RFC8141]].
+TSP does not impose syntax requirements beyond what a VID type already mandates, with one exception: for interoperability, a VID MUST be in DID syntax [[ref:DID]] or in URN syntax [[ref:RFC8141]]. An identifier of any other kind is carried in one of these two syntaxes; URN is always available for this purpose.
+
+TSP compares VIDs as exact strings and never treats two different strings as the same VID. Where a VID type gives one identifier more than one form, the VID in TSP is the form its resolution identifies it by, and that form is used in envelopes and relationship tables. Another form may appear only where a VID is introduced, as the long form of `did:peer:4` does in a referral or a nested `TSP_RFI`: it carries the document, it resolves to the short form, and the short form is the VID from then on.
 
 #### Resolution to Transport Address
 
@@ -184,9 +186,8 @@ VIDs MUST support operations by the controlling endpoint to map a VID of its own
 - Mapping to private key or keys used by signature signing: `VID.SK_s` or `VID.SK_s_i`, i = 1..K.
 
 VIDs MUST support operations by an assessing endpoint to map a VID of another endpoint to keys required by TSP.
-- Mapping to the public key used by VID verification: `VID.PK_s`.
 - Mapping to the public key used by PKAE: `VID.PK_e`.
-- Mapping to the public key or keys used by signature verification: `VID.PK_s`, or `VID.PK_s_i`, i = 1..K.
+- Mapping to the public key or keys used by signature verification, and by `VID.VERIFY`: `VID.PK_s`, or `VID.PK_s_i`, i = 1..K.
 
 Implementation of these mapping operations is VID type specific. When a VID has multiple signing keys, their order and the number of valid signatures required are determined by the VID type.
 
@@ -194,7 +195,7 @@ These operations return the assessing endpoint's current knowledge of the VID's 
 
 #### Verification
 VIDs MUST support an operation by an assessing endpoint to verify a VID of another endpoint: 
-- `VID.VERIFY` for TSP to verify that endpoint `A` has access to the corresponding secret key, `VID.SK_s`, using a PKC algorithm. VID types MAY use additional information in assessing the VID in the same `VID.VERIFY` operation.
+- `VID.VERIFY` for TSP to verify that `VID.PK_s` is bound to the VID under the rules of its VID type, so that a signature which verifies under `VID.PK_s` demonstrates possession of the corresponding secret key `VID.SK_s`. VID types MAY use additional information in assessing the VID in the same `VID.VERIFY` operation.
 
 Implementation of this mapping and verification operations is VID type specific.
 
@@ -204,7 +205,7 @@ For any VID designated for nested use, while the same verification procedure req
 
 A VID's key state may change over time. Most VID types support key rotation, and many support pre-rotation, where a commitment to the next key is published in advance. The mechanism, and the means of verifying a change, are VID type specific — for example a did:webvh verifiable log, or a KERI key event log.
 
-An assessing endpoint therefore treats a resolved VID as valid over a `window` of key state rather than as a fixed value. Rotation advances that window. An endpoint that has cached a resolved VID SHOULD re-resolve it when a signature fails to verify, since the peer may have rotated its keys, and MUST NOT treat a stale cached key state as authoritative.
+An assessing endpoint therefore treats a resolved VID's key state as a value that changes over time rather than as a fixed one: it verifies against the key state its mappings return, and rotation replaces that state. An endpoint that has cached a resolved VID SHOULD re-resolve it when a signature fails to verify, since the peer may have rotated its keys, and MUST NOT treat a stale cached key state as authoritative.
 
 Because the resolution and verification of key state is VID type specific, TSP does not define a rotation mechanism of its own. TSP requires only that the VID type provides `VID.VERIFY` and the key mappings in [Mapping VID to Keys](#mapping-vid-to-keys) for the current key state.
 
@@ -216,7 +217,7 @@ An endpoint that needs to change a private VID MAY establish a new one rather th
 
 The following are examples of identifier types suitable for use as VIDs. They are informative and neither exhaustive nor privileged.
 
-- KERI AID: An Autonomic Identifier (AID) is self-certifying: it is derived from its own inception key state, and its key event log records every subsequent change. Rotation and pre-rotation are native to the log, which provides the verifiable provenance of the current key state from inception. An AID supports multiple signing keys with weighted signing thresholds. An AID is not a DID; it is used directly, and is also the basis of the `did:webs` method below. See [[ref:KERI]].
+- KERI AID: An Autonomic Identifier (AID) is self-certifying: it is derived from its own inception key state, and its key event log records every subsequent change. Rotation and pre-rotation are native to the log, which provides the verifiable provenance of the current key state from inception. An AID supports multiple signing keys with weighted signing thresholds. An AID is not a DID; as a VID it is carried in one of the two VID syntaxes, through the `did:webs` method below or as a URN. See [[ref:KERI]].
 
 - `did:webs`: Binds a KERI AID to a web-published DID document. Discovery and transport addresses come from the web location; key state, rotation, and provenance continue to be verified against the AID's key event log. See [[ref:DID-WEBS]].
 
@@ -255,17 +256,17 @@ TSP_Envelope = {TSP_Tag, TSP_Version, VID_sndr, VID_rcvr | NULL}
 ```
 
 - TSP_Tag: A unique code that unambiguously flags the start of a TSP envelope.
-- TSP_Version: The version of Trust Spanning Protocol. The TSP version consists of two numbers representing MAJOR and MINOR revisions. MAJOR version signals backward compatibility may not be maintained with previous versions.
+- TSP_Version: The version of Trust Spanning Protocol. The TSP version consists of two numbers representing MAJOR and MINOR revisions. MAJOR version signals backward compatibility may not be maintained with previous versions. A receiver that does not support the MAJOR version of a message SHOULD discard the message.
 
 The current version is `1.0`.
 
-VIDs in TSP are encoded with a variable length VID_String that consists of length followed by a bytestring of that length. Two types of identifier syntaxes, DID [[ref:DID]] and URN [[ref:RFC8141]], MUST be supported. Implementations MAY support additional syntaxes beyond these two types.
+VIDs in TSP are encoded with a variable length VID_String that consists of length followed by a bytestring of that length. Two types of identifier syntaxes, DID [[ref:DID]] and URN [[ref:RFC8141]], MUST be supported; no other syntax is used, as specified in [VID Syntax](#vid-syntax).
 
-The DID specification allows various DID Methods. The URN specification allows various URN namespaces. This specification does not mandate any particular DID Methods or URN namespaces but would benefit from such standardizations elsewhere. In all variations, if a TSP implementation does not support any type of VIDs, it SHOULD discard the TSP message.
+The DID specification allows various DID Methods. The URN specification allows various URN namespaces. This specification does not mandate any particular DID Methods or URN namespaces but would benefit from such standardizations elsewhere. If a TSP implementation does not support the VID type of a VID in a message, it SHOULD discard the message.
 
 Please see Section [TSP Envelope Encoding](#tsp-envelope-encoding) for further information about VID encoding. 
 
-`VID_sndr` and `VID_rcvr` (if present) may be different types of VIDs.
+`VID_sndr` and `VID_rcvr` may be different types of VIDs. A confidential message is sealed to `VID_rcvr`, which is therefore always present. `VID_rcvr` is NULL only in a non-confidential (signed-only) message, which any holder can verify under `VID_sndr`.
 
 ### TSP Payload
 
@@ -287,7 +288,7 @@ Each payload consists of a type and a number of fields determined by the type. T
 
 Some payload fields are required by TSP, including the sender VID `VID_sndr` used for ESSR ([[ref:ESSR]]) operations and VID list used in routing mode. When it is necessary to differentiate these fields, we will refer them as Control Fields or Control Payload Fields. These control fields are used for all messages, not just control messages.
 
-#### Ciphertext of the Confidential Payloads
+#### Confidential Payload
 
 If TSP_Payload is confidential, the corresponding ciphertext is produced as:
 
@@ -323,7 +324,7 @@ Afterwards, endpoint `A` may resolve `VID_b` to obtain a transport layer address
 
 When endpoint `B` receives this TSP message, if this is the first TSP message from `VID_a` to `VID_b` and endpoint `B` has not verified `VID_a` before, endpoint `B` will perform the necessary verification and assessment to evaluate `VID_a` with respect to `VID_b`. If successful, endpoint `B` may also add a relationship `<VID_b, VID_a>` to its relationship table.
 
-In short, one successful TSP message exchange between two endpoints populates one relationship on each endpoint's relationship table. The relationships in their respective tables are the mirror image of each other in the form of `<VID_local, VID_remote>`. We may interpret this relationship as the state that the endpoint has verified `VID_remote` with respect to `VID_local`. We say the pair of VIDs are in a *verified* state. Note that due to the the asynchronous nature of TSP messages such a state is not always synchronized between the two endpoints. Their relationship tables are not guaranteed to be accurate.
+In short, one successful TSP message exchange between two endpoints populates one relationship on each endpoint's relationship table. The relationships in their respective tables are the mirror image of each other in the form of `<VID_local, VID_remote>`. We may interpret this relationship as the state that the endpoint has verified `VID_remote` with respect to `VID_local`. We say the pair of VIDs are in a *verified* state. Note that due to the asynchronous nature of TSP messages such a state is not always synchronized between the two endpoints. Their relationship tables are not guaranteed to be accurate.
 
 Since endpoints may reuse VIDs, an endpoint may have relationships `<VID_a, VID_b>` and `<VID_a, VID_c>` in its relationship table at the same time. Only a pair uniquely identifies a relationship in TSP.
 
@@ -341,7 +342,7 @@ For details of the relationship forming TSP control messages, please refer to [S
 
 We outline the procedures for TSP message senders for the simple Direct Mode case in two parts: the initial message which establishes the relationship and the follow-up messages that occur within that established relationship.
 
-Endpoint `A`, which controls `VID_a` associated with Support System `A*`, acquires `VID_b` of Endpoint `B` through an [out-of-band introduction (OOBI)](#out-of-band-introductions), or a TSP [relationship forming message](#control-messages) of another existing relationship. `VID_b` is tied to Support System `B*`. Note that `A*` could be the same as or different than `B*`. If Endpoint `A` selects to employ `VID_a` to dispatch a TSP message to the Endpoint identified by `VID_b` for the first time, it will be establishing a unidirectional relationship denoted by `<VID_a, VID_b>`.
+Endpoint `A`, which controls `VID_a` associated with Support System `A*`, acquires `VID_b` of Endpoint `B` through an [Out of Band Introduction (OOBI)](#out-of-band-introductions), or a TSP [relationship forming message](#control-messages) of another existing relationship. `VID_b` is tied to Support System `B*`. Note that `A*` could be the same as or different than `B*`. If Endpoint `A` selects to employ `VID_a` to dispatch a TSP message to the Endpoint identified by `VID_b` for the first time, it will be establishing a unidirectional relationship denoted by `<VID_a, VID_b>`.
 
 The following is an example procedure that Endpoint `A` may follow when sending its inaugural message to `VID_b` using its own `VID_a`. This example is only illustrative. Implementors will need to pay consideration to the actual VID types, the chosen transport mechanism's requirements, and the requirements of applications they intend to support.
 
@@ -351,11 +352,10 @@ The following is an example procedure that Endpoint `A` may follow when sending 
     - Transport information if it is not yet known.
 - Step 2: Verify `VID_b` with `VID_b.VERIFY`.
 - Step 3: Create a TSP message
-    - As the first TSP message, it MUST contain the relationship forming payload fields.
-    - It MAY optionally also contain other user data. In other words, applications do not have to wait for a round trip delay for relationship establishment.
+    - As the first TSP message, it carries the relationship forming payload fields of [Section 7.1.2](#direct-relationship-forming).
 - Step 4: Use the retrieved transport information in Step 1 to establish a means of transport, if not yet available. Note that this step will be significantly different depending on the details of the transport mechanism of choice. [Section 10](#transports) discusses additional transport considerations.
 - Step 5: Send the TSP message.
-- Step 5: Update relationship table with `<VID_a, VID_b>`.
+- Step 6: Update relationship table with `<VID_a, VID_b>`.
 
 For subsequent messages, the procedure is simpler:
 
@@ -379,7 +379,7 @@ If endpoint `B` receives a TSP message of the generic form `{... VID_sndr, VID_r
 - Step 4: Verify, and appraise `VID_sndr` using additional information and processes specific to the VID.
 - Step 5: Verify the `TSP_Signature`.
 - Step 6: Decrypt the `TSP_Payload_Ciphertext`. A decryption failure is also a verification failure.
-- Step 7: For both PKAE variants, retrieve the sender VID from the decrypted payload plaintext and verify that it matches `VID_sndr`. If the payload is non-confidential, the sender VID field MAY be NULL; if it is not NULL, verify that it matches `VID_sndr`.
+- Step 7: For both HPKE and Sealed Box, retrieve the sender VID from the decrypted payload plaintext and verify that it matches `VID_sndr`.
 - Step 8: Process the rest of the control fields.
 - Step 9: Return the payload to the upper layer application.
 
@@ -424,7 +424,7 @@ Outer_Message = {Envelope_0, Payload_0, Signature_0},
 Inner_Message = {Envelope_1, Payload_1, Signature_1}, 
 Nested_Message = {Envelope_0, Control_Fields_0, TSP_SEAL_0(Inner_Message), Signature0}
 ```
-`TSP_SEAL_0` indicates that the `TSP_SEAL` operation uses the outer message sender's keys. `Control_Fields_0` indicates the control fields of the outer message payload.
+`TSP_SEAL_0` indicates that the `TSP_SEAL` operation takes the outer message's envelope VIDs, and so uses the outer relationship's keys. `Control_Fields_0` indicates the control fields of the outer message payload.
 
 In this scheme, the outer message MUST be confidential: the inner message is carried in the outer message's encrypted payload, and it is this outer encryption that conceals the inner message's metadata. We do not otherwise restrict the structures of the inner and outer messages. In particular, the inner message itself MAY be a non-confidential (signed-only) message, since the outer encryption already protects its contents in transit. Applications should note that in that case the confidentiality of the inner payload derives entirely from the outer relationship — it is protected under the outer relationship's keys, not the inner relationship's.
 
@@ -492,12 +492,12 @@ The exact nature of how the intermediaries exchange necessary information in ord
 
 For routed messages, we need to distinguish the terms “sender”, “source”, “receiver”, and “destination". We reserve the terms “sender” and “receiver” for direct neighbor relationships between whom the message is being transported from one party to another (i.e. being routed). We reserve the terms “source” and “destination” for endpoint-to-endpoint relationships between whom the carried inner message is being communicated.
 
-As we will see below, the source endpoint MAY choose the first hop of the route, then must acquire the remaining route path information `[VID_hop2, ..., VID_hopk, VID_exit]` before it can attempt to route a TSP message through a series of intermediary hops. This route path information MAY be acquired in part from an [Out-Of-Band Introduction](#out-of-band-introductions), TSP control message ([Section 7](#control-messages)), or may be communicated by other means outside the scope of this specification.
+As we will see below, the source endpoint MAY choose the first hop of the route, then must acquire the remaining route path information `[VID_hop2, ..., VID_hopk, VID_exit]` before it can attempt to route a TSP message through a series of intermediary hops. This route path information MAY be acquired in part from an [Out of Band Introduction](#out-of-band-introductions), TSP control message ([Section 7](#control-messages)), or may be communicated by other means outside the scope of this specification.
 
 For the common case of `k = 1 or k = 2`, the route hop list MAY be acquired via a simple arrangement:
 - The source endpoint `A` chooses an intermediary `P` and establishes a relationship with `P`, `(VID_a1, VID_p1)`, then `VID_hop1` is `VID_p1`. This VID is used as the `VID_rcvr` in the envelope.
 - The destination endpoint `B` chooses an intermediary `Q` and establishes a relationship with `Q`, `(VID_b1, VID_q1)`, then `VID_exit` is `VID_b1`. The intermediary `Q`, as a common service provider, may have published a well-known public `VID_q0`, then `VID_hop2` could be `VID_q0`.
-- The destination endpoint `B` MAY share the routing information `(VID_q0, VID_b1)` in the Out-Of-Band Introduction mechanism or via a control payload TSP message in another TSP relationship, together with its chosen `VID_destination`.
+- The destination endpoint `B` MAY share the routing information `(VID_q0, VID_b1)` in the Out of Band Introduction mechanism or via a control payload TSP message in another TSP relationship, together with its chosen `VID_destination`.
 - The source endpoint `A` combines the routes together to form the whole message: `[VID_a1, VID_p1, VID_q0, VID_b1, Payload]`.
 - If the intermediary chosen by `B` is also acceptable to `A`, and the parties accept a single intermediary (with the potential loss of some metadata protection), then the resulting route may simply be `[VID_sndr, VID_intermediary_rcvr, VID_exit, Payload]`.
 
@@ -506,7 +506,7 @@ TSP routed messages have the same TSP Envelope as TSP messages sent in direct mo
 ``` text
 Control_Payload_Fields = {VID_sndr, VID_hop2, ..., VID_hopk, VID_exit}
 ```
-The first field `VID_sndr` is the sender VID required by ESSR ([[ref:ESSR]]) PKAE schemes. This field is always present in every TSP payload and MUST carry the sender's VID in every confidential payload, as specified in [Ciphertext of the Confidential Payloads](#ciphertext-of-the-confidential-payloads) and [Receiver Procedure](#receiver-procedure).
+The first field `VID_sndr` is the sender VID required by ESSR ([[ref:ESSR]]) PKAE schemes. This field is always present in every TSP payload and MUST carry the sender's VID in every confidential payload, as specified in [Confidential Payload](#confidential-payload) and [Receiver Procedure](#receiver-procedure).
 
 The VIDs following the first `VID_sndr` is an ordered list of next hop VIDs of intermediary systems and the last VID represents the destination endpoint. The list can vary in length from 1, 2, to k > 2, and should be interpreted as an ordered routing path with the `VID_hop2` coming first, followed by `VID_hop3`, `VID_hop4` etc... Note that the first hop is already identified as the `VID_rcvr`.
 
@@ -520,7 +520,7 @@ The VID hop list MUST be in the control payload fields.
 
 Each intermediary processes the received TSP message `{VID_sndr, VID_rcvr, Payload}` normally and after `TSP_OPEN` it MUST process the control payload information to see if routing hops are present. If they are, the intermediary MAY consult other administrative or operational conditions then decide to forward the message payload to the next hop identified by the first VID in the list. The forwarded message will use that VID as `VID_rcvr` and remove it from the list before forwarding.
 
-If the confidential payload fields are chosen for the routing fields, then for any third party, this message appears as a normal TSP message in the form of `{VID_sndr, VID_rcvr, Ciphertext, Signature}`.
+When the payload is confidential, the hop list is inside the ciphertext, and to any third party the message is indistinguishable from any other TSP message: `{VID_sndr, VID_rcvr, Ciphertext, Signature}`.
 
 ### Direct Neighbor Relationship and Routing
 
@@ -563,7 +563,7 @@ Note that the new `VID_sndr` and `VID_rcvr`, and the shortened VID route list (`
 
 The destination’s intermediary, `Q`, also decrypts, if it's confidential, the control payload fields to retrieve the remaining route VID list. The next VID in the list, `VID_b1`, is the next hop’s VID. `Q` MUST attempt to route the carried message to the next hop.
 
-If `VID_b1` is given to endpoint `A` by `B` itself in either an Out-Of-Band Introduction or a TSP control payload message, the `<VID_q1, VID_b1>` or `(VID_q1, VID_b1)` relationship should be pre-existing, and `Q` will know how to forward the message. If that relationship is not found in its local relationship table (ie the relationship hasn't been established), the intermediary `Q` SHOULD consider this an error. Otherwise, `Q` forwards this message to endpoint `B` using the following direct message:
+If `VID_b1` is given to endpoint `A` by `B` itself in either an Out of Band Introduction or a TSP control payload message, the `<VID_q1, VID_b1>` or `(VID_q1, VID_b1)` relationship should be pre-existing, and `Q` will know how to forward the message. If that relationship is not found in its local relationship table (ie the relationship hasn't been established), the intermediary `Q` SHOULD consider this an error. Otherwise, `Q` forwards this message to endpoint `B` using the following direct message:
 
 ``` text
 [VID_q1, VID_b1, Payload]
@@ -575,6 +575,8 @@ Note that this is a normal direct message as the route VID field is now empty.
 
 When the destination receives the message it is now a normal direct mode message: `[VID_q1, VID_b1, Payload]`. Note that endpoints are not required to handle routed messages that contain additional next hop VID or VIDs.
 Unlike direct mode messages, this message’s sender `VID_q1` is of the intermediary `Q`, but the source is `A`; and its receiver `VID_b1` is associated with the relationship with `Q`, not `A`. This means that the destination endpoint `B` can not be assured of the message’s authenticity, confidentiality, or metadata privacy. To solve these problems, endpoints MUST use additional procedures specified in the following sections.
+
+Note that although this message has the form of a nested message of [Section 4](#nested-messages), the relationship `(VID_q1, VID_b1)` it arrives in is `B`'s neighbor relationship with `Q`, not a relationship with the source. The nested relationship procedure of [Section 7](#nested-relationship-forming) applies only between the two endpoints of the outer relationship; a VID carried inside a neighbor relationship inherits nothing from it and is verified as any new VID, as specified in [Section 5.4](#endpoint-to-endpoint-messages).
 
 ### Endpoint-to-Endpoint Messages
 
@@ -612,9 +614,9 @@ This message is routed transparently by the intermediaries (or a single intermed
 
 Note that the intermediaries (or intermediary) have visibility to `VID_a2` and `VID_b2` but not to `Payload_e2e` if it is embedded in the confidential payload fields.
 
-Now the destination `B` has a Direct Mode message from the source with `VID_a2` and addressed to its own `VID_b2` and can perform the same procedure as specified in [Section 3](#messages) to ensure authenticity and confidentiality, and establish the corresponding relationship `<VID_a2, VID_b2>`. In terms of metadata privacy, `VID_a2` and `VID_b2` are not visible to third parties but are visible to intermediaries. 
+Now the destination `B` has a Direct Mode message from the source with `VID_a2` and addressed to its own `VID_b2` and can perform the same procedure as specified in [Section 3](#messages) to ensure authenticity and confidentiality, and establish the corresponding relationship `<VID_b2, VID_a2>`. In terms of metadata privacy, `VID_a2` and `VID_b2` are not visible to third parties but are visible to intermediaries. 
 
-To minimize potential risks of exposure, the intermediaries SHOULD not process the endpoint-to-endpoint VIDs `VID_a2` and `VID_b2` and MUST NOT store `VID_a2` and `VID_b2` in any persistent storage.
+To minimize potential risks of exposure, the intermediaries SHOULD NOT process the endpoint-to-endpoint VIDs `VID_a2` and `VID_b2` and MUST NOT store `VID_a2` and `VID_b2` in any persistent storage.
 
 As described in [Section 4](#nested-messages), endpoints may use nested messages to further strengthen metadata privacy. This is also true for routed messages. In the next section, we specify such a nested method such that contextual VIDs between endpoints `A` and `B` can be hidden from the intermediaries as well.
 
@@ -660,7 +662,7 @@ The endpoints `A` and `B` may use the same intermediary, i.e, `P` = `Q`. Since `
 
 When the intermediary hop count `k > 2`, the routed message format remains the same. The routing hops between intermediaries, e.g. between `P` and `Q`, will be repeated multiple times.
 
-The source endpoint MAY learn and compose the route path by a combination of the source's choices, and/or the destination's choices (that have been shared with the source via the Out-Of-Band Introduction mechanism, separate TSP message with control payload fields, or other means that are out of scope for this spec).
+The source endpoint MAY learn and compose the route path by a combination of the source's choices, and/or the destination's choices (that have been shared with the source via the Out of Band Introduction mechanism, separate TSP message with control payload fields, or other means that are out of scope for this spec).
 
 ## Multi-Recipient Communications
 
@@ -676,11 +678,11 @@ In this scheme, an endpoint maintains a list of relationships `(VID_0, VID_remot
 
 For a group of `K` member endpoints, there will be `K-1` bi-directional relationships at each endpoint. The total mesh group consists of `K(K-1)` relationships. If these are all simple Direct Mode relationships, each endpoint will use one VID for the group.
 
-Endpoints in such a group MAY also use Nested Mode and Routed Mode as they wish for each or all of these relationships.
+Endpoints in such a group may also use Nested Mode and Routed Mode as they wish for each or all of these relationships.
 
 Each TSP message is duplicated and individually encrypted (if confidential) over each relationship.
 
-The group membership management mechanism MAY be implemented using TSP relationships themselves as an introduction mechanism. For example, if `endpoint_0` has an existing relationship with each other member `endpoint_i, i = 1..K-1`, it may use those relationships to introduce the members to each other, so that they can establish relationships `(endpoint_i, endpoint_j), i, j in range of 1..K-1, i != j`.
+The group membership management mechanism may be implemented using TSP relationships themselves as an introduction mechanism. For example, if `endpoint_0` has an existing relationship with each other member `endpoint_i, i = 1..K-1`, it may use those relationships to introduce the members to each other, so that they can establish relationships `(endpoint_i, endpoint_j), i, j in range of 1..K-1, i != j`.
 
 See [Section 3.7](#out-of-band-introductions).
 
@@ -697,7 +699,7 @@ This section is normative.
 
 This section specifies control payload fields that are required for the proper functioning of TSP. TSP Messages that carry such *control fields* can be informally referred to as *Control Messages*. This naming convention is not exactly precise however as what we typically consider fields, such as VID_sndr and VIDs of intermediary hops, are also payload fields used for TSP control functions. To contrast with the payload fields used for control functions, we refer other fields in the payload *data fields*.
 
-TSP defines a set of payload types. TSP payload type codes are allocated only by this specification, in coordination with [[ref:CESR]]. Higher layers define their own content within the XSCS (data) and XCTL (control) payloads, which TSP carries opaquely. This structure ensures a standardized approach for the essential components of the message while allowing adaptability for specific use cases or additional requirements at the higher layer. 
+TSP defines a set of payload types. TSP payload type codes are allocated only by this specification, in coordination with [[ref:CESR]]. Higher layers define their own content within the `TSP_GEN` payload, which TSP carries opaquely. `TSP_CTL` is a TSP control message in generic form; its use is reserved to this specification. This structure ensures a standardized approach for the essential components of the message while allowing adaptability for specific use cases or additional requirements at the higher layer. 
 
 ### Relationship Forming Protocol
 #### TSP Digest
@@ -712,7 +714,11 @@ For the message that contains it, its TSP_Digest is computed over the binary ser
  - For the Referral_Field (see [Referral Field](#referral-field)): when it is populated, the input is VID_new alone, without the field's `-J##` (or `--J#####`) code and count and without Signature_new; when it is empty, the input is `-JAA`. The Reply_Path contributes its full encoding, including its code and count.
  - During derivation, the digest field's own slot is filled with the dummy byte 0x23 over its full length (e.g. 33 bytes for a 256-bit digest), then the digest is computed and its CESR-encoded value replaces the dummy.
  - The hash function is identified by the digest's own CESR derivation code (e.g. I = SHA2-256, F = Blake2b-256), from [Secure Hash and Digest Functions](#secure-hash-and-digest-functions).
- - In a nested message, "the message" means the innermost message that carries the digest, not any outer routing envelope. A digest that is echoed from a prior message (e.g. the Digest copied into a TSP_RFA) is copied verbatim, not recomputed. Verification reverses the derivation.
+ - In a nested message, "the message" means the innermost message that carries the digest, not any outer routing envelope. A digest that is echoed from a prior message (e.g. the Digest copied into a TSP_RFA) is copied verbatim, not recomputed.
+
+A receiver verifies a TSP_DIGEST by repeating the derivation over the message as received, with the digest's own slot again filled with the dummy, and comparing the result with the value received. A message whose TSP_DIGEST does not verify MUST be dropped. The receiver of a `TSP_RFA` MUST in addition match its Digest against a `TSP_RFI` it has itself sent and still retains, and MUST drop a `TSP_RFA` for which it has none. Matching of a `TSP_RFD` is specified in [Relationship Forming Decline or Cancel](#relationship-forming-decline-or-cancel).
+
+The Nonce_Field exists so that every `TSP_RFI` has a distinct TSP_DIGEST, even between the same two VIDs. It MUST be generated anew for each `TSP_RFI` from a cryptographically secure random source. Because a `TSP_RFA` or `TSP_RFD` is matched only against the digests recorded for the relationship it belongs to, a captured accept or cancellation cannot act on any other relationship, including one later re-formed between the same VIDs. A `TSP_RFI` carries its own digest and is matched against nothing, so a replayed `TSP_RFI` can at most re-create the inbound half of a relationship that its signer could form at any time.
 
 Note that the SAID calculation for TSP messages is in binary domain, so is its result used.
 
@@ -721,16 +727,16 @@ In describing this digest field, we will use TSP_DIGEST in the context of the me
 The sender and receiver of these TSP digests MUST record both the Digest and the Reply_Digest as part of the relationship state for any relationship they keep, so that a later TSP_RFD can be recognized (see [Relationship Forming Decline or Cancel](#relationship-forming-decline-or-cancel)). They MAY also use them as a thread identifier or to validate the relationship formation process.
 
 #### Direct Relationship Forming
-When an endpoint `A` learns  the VID for another endpoint `B`, say `VID_b`, through an Out-Of-Band Introduction method, the endpoint `A` MUST use the following message type to form a direct relationship with `B`. Suppose the source VID that endpoint `A` uses is `VID_a`, then the relationship A and B establishes is `(VID_a, VID_b)`.
+When an endpoint `A` learns  the VID for another endpoint `B`, say `VID_b`, through an Out of Band Introduction method, the endpoint `A` MUST use the following message type to form a direct relationship with `B`. Suppose the source VID that endpoint `A` uses is `VID_a`, then the relationship A and B establishes is `(VID_a, VID_b)`.
 ``` text
-Out-Of-Band Introduction to A: VID_b
+Out of Band Introduction to A: VID_b
 The relationship forming message from A to B: [VID_a, VID_b, Payload]
 Payload fields:
     - Type = TSP_RFI (Relationship Forming Invite)
     - Digest = TSP_DIGEST
     - Nonce_Field = Nonce
 ```
-This `TSP_RFI` is required for forming a relationship between two *direct* endpoints. It is not permissible that one endpoint which has learned a VID of the other simply starts with an application level message without first having an exchange of TSP control messages. If an endpoint receives an application message destined to one its legitimate VIDs, but it has not established a relationship from the source VID in the message to its own VID (i.e. the destination VID in the message), it SHOULD drop the message.
+This `TSP_RFI` is required for forming a relationship between two *direct* endpoints. It is not permissible that one endpoint which has learned a VID of the other simply starts with an application level message without first having an exchange of TSP control messages. If an endpoint receives an application message destined to one of its legitimate VIDs, but it has not established a relationship from the source VID in the message to its own VID (i.e. the destination VID in the message), it SHOULD drop the message.
 
 Endpoint `B` retrieves and verifies `VID_a`, and if agrees, replies with the following:
 ``` text
@@ -744,7 +750,7 @@ The result is a bi-directional relationship `(VID_a, VID_b)` in endpoint `A` and
 
 If endpoint `B` fails to verify `VID_a`, it SHOULD silently drop the message and MAY direct the transport layer to disconnect or otherwise block or filter out further incoming messages from `VID_a` for a period of time.
 
-If endpoint `B`, for any other reason, does not want to or can not engage with endpoint `A`, it MAY simply remain silent (if `B` does not want to give `A` any private information), or it MAY reply with a `TSP_RFD` message as specified in Section [7.1.7](#relationship-forming-decline-or-cancel) (if `B` is willing to risk additional information disclosure by providing `A` some useful information). 
+If endpoint `B`, for any other reason, does not want to or cannot engage with endpoint `A`, it MAY simply remain silent (if `B` does not want to give `A` any private information), or it MAY reply with a `TSP_RFD` message as specified in Section [7.1.7](#relationship-forming-decline-or-cancel) (if `B` is willing to risk additional information disclosure by providing `A` some useful information). 
 
 If endpoint `B` is OK with receiving the incoming messages from endpoint `A`, but declines to reply to endpoint `A` to establish the opposite direction relationship, it MAY simply remain silent. 
 
@@ -759,11 +765,12 @@ How long A retains an outstanding TSP_RFI is a local policy choice; endpoints ne
 It is possible that two endpoints `A` and `B` may initiate a TSP_RFI message to each other at roughly same time with the same pair of `VID_a` and `VID_b`. Under such a race condition, endpoint `A` may have sent an TSP_RFI for <VID_a, VID_b>, and while it is waiting for a TSP_RFA, receives a TSP_RFI for <VID_b, VID_a>. The endpoints MUST break this race condition based on the Digest field in the TSP_RFI. Both endpoints MUST compare the two Digest values as unsigned byte strings over the raw digest bytes, excluding the CESR derivation code and any text-domain encoding, and keep the TSP_RFI whose Digest is lower; the other TSP_RFI is discarded. If one digest is a proper prefix of the other, the shorter one is lower. The endpoint whose TSP_RFI was discarded then proceeds as the receiver of the kept TSP_RFI and responds with a TSP_RFA (or TSP_RFD) as specified above; the endpoint whose TSP_RFI was kept continues to wait for that reply.
 
 #### Relationship over a Routed Path
-Suppose endpoint `A` learns from another endpoint `B` through an Out-Of-Band Introduction method the VID for `B`, say `VID_b`, together with a routing path, `{ …, VID_hopk, VID_exit}`. Endpoint `A` MUST use the following control message to form a relationship with `B`. Suppose the source VID that endpoint `A` uses is `VID_a`, and optionally endpoint `A` specifies a reply path `{ …,  VID_rhopk, VID_rexit}`, then the relationship `A` and `B` establishes is `(VID_a, VID_b)`.
+Suppose endpoint `A` learns from another endpoint `B` through an Out of Band Introduction method the VID for `B`, say `VID_b`, together with a routing path, `{ …, VID_hopk, VID_exit}`, endpoint `A` MUST use the following control message to form a relationship with `B`. Suppose the source VID that endpoint `A` uses is `VID_a`, and optionally endpoint `A` specifies a reply path `{ …,  VID_rhopk, VID_rexit}`, then the relationship `A` and `B` establishes is `(VID_a, VID_b)`.
 
 ``` text
-Out-Of-Band Introduction: VID_b, VID_hop2, …, VID_hopk, VID_exit
-The relationship forming message = [VID_a, VID_b, …, VID_hopk, VID_exit, Payload]
+Out of Band Introduction: VID_b, VID_hop2, …, VID_hopk, VID_exit
+The relationship forming message = [VID_a1, VID_hop1, VID_hop2, …, VID_hopk, VID_exit, [VID_a, VID_b, Payload]],
+where VID_hop1 is the first hop chosen by A, as in Section 5.2.
 
 Payload fields:
     - Type = TSP_RFI
@@ -775,7 +782,9 @@ Payload fields:
 Endpoint `B` retrieves and verifies `VID_a`, and if agrees, replies with the following:
 
 ``` text
-Return message: [VID_b, VID_a, …, VID_rhopk, VID_rexit, Payload]
+Return message: [VID_b1, VID_rhop1, …, VID_rhopk, VID_rexit, [VID_b, VID_a, Payload]],
+where VID_rhop1 is the first hop chosen by B.
+
 Payload fields:
     - Type = TSP_RFA
     - Digest = Digest of the corresponding `TSP_RFI`
@@ -797,7 +806,7 @@ Endpoint `A` sends to `B` this relationship forming message:
 
 ``` text
 Message: [VID_a0, VID_b0, …, Payload], 
-we omitted the optional route path VID list so this can either a Direct or Routed message.
+we omitted the optional route path VID list so this can be either a Direct or Routed message.
 
 Payload fields:
     - Type = TSP_RFI
@@ -819,6 +828,8 @@ Payload fields:
     - Digest = Digest of the corresponding `TSP_RFI`
     - Reply_Digest = TSP_DIGEST
 ```
+
+The link from VID_b1 to VID_b0 rests on the Digest: the invite was sealed to VID_b0, so echoing its Digest shows that the accepting party read the invite, not that VID_b0 signed for VID_b1. Control of VID_b1 itself is proven by the TSP_RFA's signature, and the new relationship stands on its own from that message on.
 
 #### Nested Relationship Forming
 
@@ -857,11 +868,11 @@ The new relationship formed by the above control message exchange is: `(VID_a1, 
 
 The outer relationship can be either direct or over routed mode, the same procedure applies. Similarly, the outer relationship itself can be a nested relationship, the same procedure applies. The resulting new relationship can only be used for nested messages with the coupled outer relationship.
 
-A same procedure can also be used for creating new parallel relationships with the following messages below. Here the outer relationship is `(VID_a0, VID_b0)`; the existing nested relationship is `(VID_a1, VID_b1)`; the new relationship being created is `(VID_a2, VID_b2)` that is nested inside the same outer relationship.
+The same procedure can also be used for creating new parallel relationships with the following messages below. Here the outer relationship is `(VID_a0, VID_b0)`; the existing nested relationship is `(VID_a1, VID_b1)`; the new relationship being created is `(VID_a2, VID_b2)` that is nested inside the same outer relationship.
 
 ``` text
 Message: [VID_a0, VID_b0, …, [VID_a1, VID_b1, Payload]], 
-we omitted the optional route path VID list so this can either a Direct or Routed message.
+we omitted the optional route path VID list so this can be either a Direct or Routed message.
 
 Payload fields:
     - Type = TSP_RFI
@@ -905,7 +916,7 @@ When `B` Receives a cancellation:
 
 If the relationship is `(VID_b, VID_a)` in `B`: `B` SHOULD reply with `TSP_RFD` and then remove the relationship from its local relationship table.
 
-If the relationship is `<VID_a, VID_b>` in `B`: `B` SHOULD remove the relationship but does not need to send a reply.
+If the relationship is unidirectional in `B`, formed by `A`'s TSP_RFI and not yet accepted: `B` SHOULD remove the relationship but does not need to send a reply.
 
 A receiver MUST recognize a `TSP_RFD` whose Digest equals either the Digest or the Reply_Digest of the relationship. If the Digest matches neither, or the relationship does not exist, `B` SHOULD ignore the cancellation request.
 
@@ -917,7 +928,7 @@ Payload fields:
     - Type = TSP_RFD
     - Digest = Digest from the corresponding `TSP_RFI`
 ```
-### Relationship Events
+### Relationship Maintenance
 
 #### Padding Message
 
@@ -989,11 +1000,11 @@ TSP implementations MUST support Ed25519.
 
 #### Post-Quantum Signatures
 
-TSP supports post-quantum digital signatures using ML-DSA-65 (Module-Lattice-Based Digital Signature Algorithm, security category 3), as defined in [[ref:FIPS204]] (also known as CRYSTALS-Dilithium). An endpoint uses ML-DSA-65 or Ed25519 according to the signature key type of its VID. The signature encoding is specified in [ML-DSA-65 Signature](#ml-dsa-65-signature).
+TSP supports post-quantum digital signatures using ML-DSA-65 (Module-Lattice-Based Digital Signature Algorithm, security category 3), as defined in [[ref:FIPS204]] (also known as CRYSTALS-Dilithium). An endpoint uses ML-DSA-65 or Ed25519 according to the signature key type of its VID. TSP uses pure ML-DSA-65, `ML-DSA.Sign` and `ML-DSA.Verify` of [[ref:FIPS204]], not the pre-hash variant HashML-DSA, with an empty context string. The signature encoding is specified in [ML-DSA-65 Signature](#ml-dsa-65-signature). TSP implementations MUST support ML-DSA-65.
 
 ### Public-Key Authenticated Encryption
 
-TSP uses strong public key encryption schemes that supports IND-CCA2 (Indistinguishability under Adaptive Chosen Ciphertext Attack). These schemes are also called Integrated Encryption Schemes (IES), ECIES if using Elliptic Curves, or Hybrid Public Key Encryption (HPKE) since they combine public key cryptography with the efficiency of symmetric key encryption/decryption operations. These schemes follow similar designs that incorporate a key exchange mechanism (KEM), a key derivation function (KDF), and a symmetric encryption scheme using the ephemeral derived key, or formalized as an Authenticated Encryption with Associated Data (AEAD) function. The use of AEAD also leads to the acronym PKAE (public-key authenticated encryption). We use the term PKAE as a general term for this class of algorithms.  
+TSP uses strong public key encryption schemes that supports IND-CCA2 (Indistinguishability under Adaptive Chosen Ciphertext Attack). These schemes are also called Integrated Encryption Schemes (IES), ECIES if using Elliptic Curves, or Hybrid Public Key Encryption (HPKE) since they combine public key cryptography with the efficiency of symmetric key encryption/decryption operations. These schemes follow similar designs that incorporate a key encapsulation mechanism (KEM), a key derivation function (KDF), and a symmetric encryption scheme using the ephemeral derived key, or formalized as an Authenticated Encryption with Associated Data (AEAD) function. We use the term PKAE as a general term for this class of algorithms.  
 
 #### TSP Encryption and Decryption Primitives
 
@@ -1004,17 +1015,17 @@ Ciphertext = TSP_SEAL(VID_sndr, VID_rcvr, Plaintext)
 Plaintext = TSP_OPEN(VID_sndr, VID_rcvr, Ciphertext)
 ```
 
-This section specifies all PKAE schemes that TSP implementations MUST or optionally SHOULD support.
+This section specifies the PKAE schemes of TSP: the HPKE configurations, which TSP implementations MUST support, and the Libsodium Sealed Box, whose support is optional.
 
 #### Hybrid Public Key Encryption (HPKE) 
 
-HPKE is a draft standard defined in IETF [[ref:HPKE]] which formalizes and generalizes similar schemes and implementations that support encryption of messages for a receiver with a public-private key pair. [[ref:HPKE]] defines a framework from which we specify a subset of concrete configuration to best meet TSP requirements. HPKE uses modern cryptographic algorithms and has been studied with proofs of IND-CCA2 security. The HPKE-Base mode does not use sender authentication in the HPKE itself. The algorithms in a HPKE suite are KEM (Key Exchange Mechanism), KDF (Key Derivation Function), and AEAD (Authenticated Encryption with Associated Data function). Schemes that follow [[ref:HPKE]] have seen adoption in Messaging Layer Security [[ref:RFC9420]] and TLS Encrypted ClientHello [[ref:RFC9849]].
+HPKE is a draft standard defined in IETF [[ref:HPKE]] which formalizes and generalizes similar schemes and implementations that support encryption of messages for a receiver with a public-private key pair. [[ref:HPKE]] defines a framework from which we specify a subset of concrete configuration to best meet TSP requirements. HPKE uses modern cryptographic algorithms and has been studied with proofs of IND-CCA2 security. The HPKE-Base mode does not use sender authentication in the HPKE itself. The algorithms in a HPKE suite are KEM (Key Encapsulation Mechanism), KDF (Key Derivation Function), and AEAD (Authenticated Encryption with Associated Data function). Schemes that follow [[ref:HPKE]] have seen adoption in Messaging Layer Security [[ref:RFC9420]] and TLS Encrypted ClientHello [[ref:RFC9849]].
 
 TSP implementations MUST support HPKE-Base mode as defined in this document.
 
 ##### HPKE Cryptographic Algorithm Suite
 
-HPKE configuration(s) supported by TSP:
+HPKE configurations that TSP implementations MUST support:
 
 Primitive | Code | Description
 ----:|----:|--------:
@@ -1069,7 +1080,7 @@ Post-quantum support in TSP is not a separate mode — it is HPKE-Base with the 
 
 #### Libsodium Sealed Box
 
-Libsodium is a popular open source software library that is a fork of [[ref:NaCl]]. Among many modern and easy-to-use cryptographic tools, it provides an implementation of a crypto\_box primitive that is essentially a non-standardized PKAE scheme. We specify a way for TSP to use the Libsodium Sealed Box API as a PKAE choice here because of its popularity. However, since the sealed box API is not standard alongside the fact that the Libsodium community is also implementing HPKE options in parallel, implementors SHOULD consider migrating to the HPKE option specified in this document. We MAY remove this option in the future.
+Libsodium is a popular open source software library that is a fork of [[ref:NaCl]]. Among many modern and easy-to-use cryptographic tools, it provides an implementation of a `crypto_box` primitive that is essentially a non-standardized PKAE scheme. We specify a way for TSP to use the Libsodium Sealed Box API as a PKAE choice here because of its popularity. However, since the sealed box API is not standard alongside the fact that the Libsodium community is also implementing HPKE options in parallel, implementors SHOULD consider migrating to the HPKE option specified in this document. We may remove this option in the future.
 
 ##### Sealed Box
 
@@ -1090,7 +1101,7 @@ int crypto_box_seal_open(unsigned char *m, const unsigned char *c,
 
 ##### TSP Use of Sealed Box for PKAE
 
-To use sealed box as the PKAE in TSP, for TSP message that uses confidential payload, the ciphertext MUST generated by `crypto_box_seal()` API as follows (in pseudocode) or an equivalent procedure:
+To use sealed box as the PKAE in TSP, for TSP message that uses confidential payload, the ciphertext MUST be generated by `crypto_box_seal()` API as follows (in pseudocode) or an equivalent procedure:
 
 ``` text
 def TSP_SEAL(VID_sndr, VID_rcvr, Confidential_Fields_Plaintext):
@@ -1131,7 +1142,7 @@ All TSP implementations MUST support the following secure hash and digest functi
 
 - SHA2-256 [[ref:FIPS180-4]]
 
-- Blake2b [[ref:RFC7693]]
+- Blake2b-256 [[ref:RFC7693]]
 
 ## Serialization and Encoding
 This section is normative.
@@ -1161,7 +1172,7 @@ The TSP protocol code is `YTSP-` which is unique in the CESR code and is used in
 The NULL VID is encoded as `4BAA`.
 
 ::: note
-CESR uses a unit of 4 Base64 letters (Quadlet) to represent an equivalent unit of 3 bytes in binary (Triplet). Therefore, a two letter count code `0E##` in text domain provides a value in range of 0 to 4095 (`64 x 64 - 1`) where each unit is a quadlet/triplet. The corresponding value in actual bytes in binary is 12,285 (`4095 x 3`). Similarly, `--E#####` provides 0 to 1,073,741,823 (`64^5 - 1`) quadlets/triplets which corresponds to 3,221,225,469 bytes in binary.
+CESR uses a unit of 4 Base64 letters (Quadlet) to represent an equivalent unit of 3 bytes in binary (Triplet). Therefore, a two letter count code `-E##` in text domain provides a value in range of 0 to 4095 (`64 x 64 - 1`) where each unit is a quadlet/triplet. The corresponding value in actual bytes in binary is 12,285 (`4095 x 3`). Similarly, `--E#####` provides 0 to 1,073,741,823 (`64^5 - 1`) quadlets/triplets which corresponds to 3,221,225,469 bytes in binary.
 :::
 
 ### TSP Payload Encoding
@@ -1179,13 +1190,13 @@ Following the Payload Tag is a number of payload fields. Each field is encoded w
 
 Object | Description | Code | Note
 ----:|----:|--------:|--------:
-CTL | generic control payload field | `XCTL` | The CESR code for 3-character quadlets/triplets is `X`. The `CTL` type allows control messages in unrestricted generic format.
-SCS | upper layer payload | `XSCS` | The acronym "SCS" stands for sniffable CESR stream. The body is a single opaque object that TSP delivers unchanged. Upper layer payloads MUST be encoded as the SCS type.
+CTL | generic control payload field (TSP_CTL) | `XCTL` | The CESR code for 3-character quadlets/triplets is `X`. The `CTL` type allows control messages in unrestricted generic format.
+SCS | upper layer payload (TSP_GEN) | `XSCS` | The acronym "SCS" stands for sniffable CESR stream. The body is a single opaque object that TSP delivers unchanged. Upper layer payloads MUST be encoded as the SCS type.
 HOP | a nested message that includes a list of VID hops | `XHOP` | This type is used for nested and routed messages
-PAD | variable length padding | `XPAD` | This type is used to generate messages that carry no meaningful information other than its metadata.
-RFI | relationship forming invite | `XRFI` | Invitation to form a new TSP relationship
-RFA | relationship forming accept | `XRFA` | Accepting a new TSP relationship in response to a RFI, thereby forming a bi-directional relationship
-RFD | relationship forming decline | `XRFD` | Declining a new TSP relationship in response to a RFI, or as an cancellation of an existing relationship
+PAD | variable length padding (TSP_PAD) | `XPAD` | This type is used to generate messages that carry no meaningful information other than its metadata.
+RFI | relationship forming invite (TSP_RFI) | `XRFI` | Invitation to form a new TSP relationship
+RFA | relationship forming accept (TSP_RFA) | `XRFA` | Accepting a new TSP relationship in response to a RFI, thereby forming a bi-directional relationship
+RFD | relationship forming decline (TSP_RFD) | `XRFD` | Declining a new TSP relationship in response to a RFI, or as an cancellation of an existing relationship
 
 #### Higher Layer Payload
 
@@ -1226,7 +1237,7 @@ The VID hop list field can appear in various messages. It is encoded as follows:
 ```
 Here both ## and #### still represent counts of length of the string that follows which is the concatenation of VIDs, not the number of VIDs. The encoding of each VID is specified in [TSP Envelope Encoding](#tsp-envelope-encoding).
 
-#### Reply_Path Field
+#### Reply Path Field
 
 `Reply_Path` carries the route over which the replying endpoint is to send its `TSP_RFA`, as described in [Relationship over a Routed Path](#relationship-over-a-routed-path). It is a VID hop list, encoded as specified in [VID Hop List Field](#vid-hop-list-field), and is `-JAA` when the reply is to be sent directly.
 
@@ -1264,7 +1275,7 @@ HPKE-Base Cipher |long length ciphertext | '7AAF####' | lead pad size 0
 HPKE-Base Cipher |long length ciphertext | '8AAF####' | lead pad size 1
 HPKE-Base Cipher |long length ciphertext | '9AAF####' | lead pad size 2
 
-The short length `##` counts for ciphertext up to 4095 quadlets/triplets and `#####` for up to 1,073,741,823 quadlets/triplets.
+The short length `##` counts for ciphertext up to 4095 quadlets/triplets and `####` for up to 16,777,215 quadlets/triplets.
 
 ##### HPKE-Base Mode Ciphertext
 The HPKE ciphertext consists of the concatenation of the Encapsulated Key structure `enc` and the encrypted payload `ct`.
@@ -1276,15 +1287,6 @@ enc, ct = SealBase(pkR, info, aad, pt)
 return CONCAT(enc, ct)
 ```
 
-The `enc` is defined by HPKE [[ref:HPKE]] which contains identifiers for KEM, KDF and AEAD functions and a bytestring for the encapsulated key.
-
-Name | Data Type | Value Registry | Description
-----:|----:|--------:|--------:
-kem\_id | uint | HPKE KEM IDs Registry | Identifier for the KEM
-kdf\_id | uint | HPKE KDF IDs Registry | Identifier for the KDF ID
-aead\_id | uint | HPKE AEAD IDs Registry | Identifier for the AEAD ID
-enc | bstr | NA | Encapsulated key defined by HPKE
-
 The ID values that MUST be supported by TSP:
 Primitive | Code | Description
 ----:|----:|--------:
@@ -1294,7 +1296,7 @@ KDF | 0x0001 | HKDF-SHA256
 AEAD | 0x0003 | ChaCha20Poly1305
 
 ::: note
-`SHA256` should be read as `SHA2-256`. The HPKE [[ref:HPKE]] and many other specifications still use `SHA256` to mean `SHA2-256`.
+`SHA256` should be read as `SHA2-256`. The [[ref:HPKE]] and many other specifications still use `SHA256` to mean `SHA2-256`.
 :::
 
 ##### HPKE PQ and PQ/T Encoding
@@ -1393,7 +1395,7 @@ For nested or routed relationships, the same message is encoded as an inner mess
 
 ##### Generic Control Message
 
-A TSP generic control message uses the `XCTL` code in the CESR code table. Its body is defined in [Higher Layer Payload Body](#higher-layer-payload-body).
+A TSP generic control message (Type = `TSP_CTL`) uses the `XCTL` code in the CESR code table. Its body is defined in [Higher Layer Payload Body](#higher-layer-payload-body).
 
 ```text
 -Z## | --Z#####, XCTL, VID_sndr, Padding_Field, -A## | --A#####, higher-layer-payload-body
@@ -1415,7 +1417,7 @@ The TSP Signature is encoded as an attachment group in CESR. TSP allows multiple
 
 #### Ed25519 Signature
 
-An Ed25519 (EdDSA) signature is always 64 bytes. Within the indexed signature group it is encoded with the code `B#` — the character B identifying an Ed25519 indexed signature, followed by one Base64 character giving the index of the signing key in the VID's key list — then 2 lead bytes and the 64-byte signature in binary. The full primitive is 88 characters in the text domain (66 bytes in binary), i.e. 22 triplets.
+An Ed25519 (EdDSA) signature is always 64 bytes. Within the indexed signature group it is encoded with the code `B#` — the character B identifying an Ed25519 indexed signature, followed by one Base64 character giving the index of the signing key in the VID's key list — then the 64-byte signature. The two code characters take the place of the two pad characters that align 64 bytes to 24 bits (pad size 2), so the full primitive is 88 characters in the text domain (66 bytes in binary), i.e. 22 triplets.
 
 #### ML-DSA-65 Signature
 
@@ -1426,9 +1428,9 @@ The code point `1AAQ` is provisional. It does not conflict with any code assigne
 :::
 
 ## Transports
-The TSP messages are mostly agnostic to transport mechanisms which deliver them from a sender to a receiver endpoint. The authenticity, confidentiality, and privacy properties of the TSP messages are designed to be independent of the choice of transport layer. This is one of the main goals of TSP. That being said, it does not mean that the choice and implementation of transport mechanisms are not important to the proper functioning of TSP. In this section, we describe a generic service interface between TSP and the transport layer, and provide guidance on some aspects of how various transport mechanisms can be used to carry TSP messages.
-
 This section is informative.
+
+The TSP messages are mostly agnostic to transport mechanisms which deliver them from a sender to a receiver endpoint. The authenticity, confidentiality, and privacy properties of the TSP messages are designed to be independent of the choice of transport layer. This is one of the main goals of TSP. That being said, it does not mean that the choice and implementation of transport mechanisms are not important to the proper functioning of TSP. In this section, we describe a generic service interface between TSP and the transport layer, and provide guidance on some aspects of how various transport mechanisms can be used to carry TSP messages.
 
 ### Transport Service Interface
 
@@ -1436,11 +1438,11 @@ In this section, we define a generic transport service interface that the TSP la
 
 - `TSP_TRANSPORT_SETUP`: called by the TSP layer to perform necessary preparation before sending or receiving TSP messages.
 
-Some transport mechanisms MAY require a preparation step (e.g. connection setup or login) before any message can be sent. This step is optional or can be a NOP.
+Some transport mechanisms may require a preparation step (e.g. connection setup or login) before any message can be sent. This step is optional or can be a NOP.
 
-The input to this operation is the transport address of a VID (either local or remote): TSP\_TRANSPORT\_PREPARE(`VID.RESOLVEADDRESS`). The return value of such a step can be a handle of the access point or a failure code. For bi-directional relationships, this operation is called twice, one for sending (with the remote VID) and another for receiving (with the local VID).
+The input to this operation is the transport address of a VID (either local or remote): `TSP_TRANSPORT_SETUP(VID.RESOLVEADDRESS)`. The return value of such a step can be a handle of the access point or a failure code. For bi-directional relationships, this operation is called twice, one for sending (with the remote VID) and another for receiving (with the local VID).
 
-If this call is for the sender and the corresponding `TSP_TRANSPORT_SEND` can do send operation without prior preparation, or if this call is for the receiver and the corresponding `TSP_TRANSPORT_RECEIVE` can do receive operation without prior preparation, then this step can be skipped. If a caching mechanism is in use and the necessary access point is being cached, this step can be a NOP.
+If this call is for the sender and the corresponding `TSP_TRANSPORT_SEND` can do send operations without prior preparation, or if this call is for the receiver and the corresponding `TSP_TRANSPORT_RECEIVE` can do receive operations without prior preparation, then this step can be skipped. If a caching mechanism is in use and the necessary access point is being cached, this step can be a NOP.
 
 - `TSP_TRANSPORT_SEND`: called by the TSP layer to send one TSP message
 
@@ -1448,11 +1450,11 @@ This operation may return success or a failure code. The input to this operation
 
 - `TSP_TRANSPORT_RECEIVE`: called by the transport layer to trigger the TSP layer to process a received message.
 
-The input to this operation is the TSP relationship and a TSP message. 
+The input to this operation is the handle of the transport on which the message arrived and a TSP message. 
 
 - `TSP_TRANSPORT_TEARDOWN`: called by the TSP layer to remove what was set up in the `TSP_TRANSPORT_SETUP` step. This is optional and can be a NOP.
 
-- `TSP_TRANSPORT_EVENT`: called by the transport layer to report events to the TSP layer, e.g. errors. The input to this operation is the relationship and respective event information data structure.
+- `TSP_TRANSPORT_EVENT`: called by the transport layer to report events to the TSP layer, e.g. errors. The input to this operation is the handle of the transport and the respective event information data structure.
 
 For each transport mechanism supported, TSP implementations instantiate these operations in a way that facilitates interoperability.
 
@@ -1494,7 +1496,7 @@ Where endpoints use nested or routed messages, TSP additionally limits what thir
 
 Properties beyond these belong to the layers above and below TSP. An application requiring ordering, delivery, or freshness of its own obtains them from the layer that understands what its messages mean; a deployment requiring properties of the path obtains them from the transport it selects.
 
-### Binding of identifiers
+### Binding of Identifiers
 The construction in [Cryptographic Algorithms](#cryptographic-algorithms) binds the verifiable identifiers (VIDs) of both parties into each message. The VIDs in turn bind with their public keys and key states.
 
 For the sender's identity, carried within the confidential payload and, in *HPKE-Base*, also bound to the ciphertext through the associated data, this indirection is an overall improvement: the binding is to an identifier whose key material may change, so it continues to hold across a rotation.
@@ -1504,7 +1506,7 @@ For the receiver's identity, covered by the signature, the basis differs. ESSR, 
 The property — receiver unforgeability, in the terms of [[ref:ESSR]] — is retained because the two bindings compose. To assert that a different message was received, a receiver would have to produce a plaintext and a key pair reproducing the ciphertext the sender signed. In HPKE-Base that ciphertext verifies only under associated data naming the sender's and receiver's VIDs as they appear in the envelope, so any such plaintext would be bound to the same two parties. In Sealed Box the plaintext would itself have to be a well-formed payload naming the sender's VID, since a verifier checks that field against the envelope and the signature. No scheme specified here admits a collision meeting these constraints. Since the sender's VID is also carried in the confidential payload under HPKE-Base, the two bindings are independent, and an implementation that does not wish to rely on the associated-data handling of a newer HPKE implementation obtains the same property from the payload check alone.
 
 ### Key Compromise and Recovery
-A VID has keys with distinct roles: a signing key, a decryption key, and the authority to change them. What can be recovered depends on which is compromised, and claims about recovery should be considered in that context. TSP requires that rotation authority be separate from the signing key ([VID General Requirements](#vid-general-requirements)).
+A VID has a signing key, a decryption key, and the authority to change them. What can be recovered depends on which is compromised, and claims about recovery should be considered in that context. TSP requires that rotation authority be separate from the signing key ([VID General Requirements](#vid-general-requirements)).
 
 Given that separation, an endpoint whose signing or decryption key is compromised can restore the security of its future communication by rotating the compromised key. This property is known as post-compromise security. Recovery is not global: it takes effect with respect to each peer independently, when that peer obtains the new key state. Until then the peer holds key state that is stale but internally consistent, and a message signed with the compromised key verifies without any indication of error.
 
@@ -1513,7 +1515,7 @@ Whether that key state is obtained by the TSP implementation or by the VID imple
 #### Obtaining Current Key State
 Some VID implementations maintain and distribute current key state independently — e.g. by observing a peer's published key history, comparing what independent observers report, and treating a conflicting history as evidence rather than as an error to be resolved by choosing one. An endpoint in such a deployment need do nothing: its key mappings reflect the change, and messages that failed during the interval simply resume verifying.
 
-An endpoint that instead resolves key state on demand — returning to the VID's provenance chain for itself —  must determine for itself when to do so, and its exposure is bounded by how promptly it does. It has three occasions: when a message fails to verify, when a message arrives after a long silence, and on its own schedule. The first two are the common cases and cost nothing when nothing is happening. The third matters against an adversary that sends messages which verify under the superseded key, since such messages produce neither a failure nor a silence, and only an occasion that is independent of received traffic will fire.
+An endpoint that instead resolves key state on demand — returning to the VID's provenance chain for itself —  must determine for itself when to do so, and its exposure is bounded by how promptly it does. [Key Update](#key-update) gives it two occasions: a message that fails to verify, and a message that arrives after a long silence. Both are common cases, and both cost nothing while nothing is happening. Neither fires against an adversary that keeps sending messages that verify under the superseded key, since those messages produce no failure and no silence. That adversary is caught only by a third occasion: resolving on the endpoint's own schedule, independent of received traffic.
 
 An endpoint reduces its exposure further by resolving over a path independent of the one carrying TSP messages, and by consulting more than one source and comparing what they return. An adversary must then control several channels at once rather than one. Where the paths are not in fact independent — as they may not be if both traverse the same network — the benefit is correspondingly smaller.
 
@@ -1525,6 +1527,8 @@ An endpoint that resolves in response to a message it has not authenticated can 
 An adversary may also consume that allowance so that a genuine rotation is not resolved promptly. The delay is bounded by the interval and requires the adversary to sustain the effort.
 
 Refusing to act on unconfirmed key state has an availability cost of its own, and an endpoint should distinguish being unable to reach a resolver, which is common and usually transient, from obtaining a key history that conflicts with the one it holds, which is evidence of compromise. Retaining a message until its sender's key state can be confirmed is preferable to discarding it and to acting on it.
+
+For a VID type that is resolved over the network, a message from an unknown VID also chooses the host that is contacted, and that host learns the resolver's address and that the endpoint is active, before anything has been authenticated. These are properties of such VID types and their resolvers rather than of TSP: a resolver treats a VID received in a message as untrusted input and declines destinations that are not public, and an endpoint that does not wish to disclose its address resolves through an independent path or intermediary, as above. Local rules at Step 2 of [Receiver Procedure](#receiver-procedure) decide whether an unknown VID is resolved at all, and a VID type whose verification is self-contained involves no resolution.
 
 #### Rotating Keys
 An endpoint rotating keys as a matter of hygiene should publish the new key state and allow it to propagate before signing with the new keys, so that peers do not encounter failures at all. An endpoint rotating because keys may have been compromised should do the opposite: invalidate the old key state immediately and accept that peers will fail, since every moment the superseded key remains valid is exposure. In that case the endpoint may also send a padding message to the peers with which it has relationships. A peer holding stale key state will fail to verify it and will therefore obtain the new key state, whereas a peer that receives nothing has no occasion to. Because such a message is signed with the new keys, an adversary holding the compromised keys cannot produce one.
@@ -1563,7 +1567,7 @@ The VID a destination advertises in order to be reached is in effect a routing c
 
 The message the exit intermediary delivers to the destination is an ordinary direct message with an empty route list, and is indistinguishable on the wire from another.
 
-#### End-to-end Protection in Routed Mode
+#### End-to-End Protection in Routed Mode
 In routed mode the source and destination communicate through an endpoint-to-endpoint relationship carried within the messages exchanged between direct neighbors. The source encrypts and signs at that layer with its own keys, and the destination therefore authenticates the source itself rather than the intermediary that delivered the message.
 
 This depends on the requirement in [Section 5](#routed-messages-through-intermediaries) that the source sign at that layer, which it does for every TSP message. Confidentiality at that layer is separate and optional: an endpoint that requires it encrypts there rather than relying on the protection of the routed path, since that protection is provided by intermediaries rather than by the other endpoint. An endpoint that does not encrypt at that layer — for a payload intended to be public, for instance — leaves the content readable by the intermediaries that relay it, without affecting the destination's ability to authenticate the source.
@@ -1604,7 +1608,7 @@ TSP sets no maximum message size, and the sizes an encoding permits are large. A
 
 ### Normative References
 
-**[[def:DID]]**. Decentralized Identifiers (DIDs) v1.0, https://www.w3.org/TR/did-1.0/
+**[[def:DID]]**. Decentralized Identifiers (DIDs) v1.0, W3C Recommendation, 19 July 2022, https://www.w3.org/TR/did-1.0/
 
 **[[def:CESR]]**. *Composable Event Streaming Representation (CESR)*, v1.0, Samuel Smith, Philip Feairheller, Trust over IP, March 2026, https://doi.org/10.5281/zenodo.18879945.
 
@@ -1643,15 +1647,15 @@ TSP sets no maximum message size, and the sizes an encoding permits are large. A
 
 **[[def:TCG-AF]]**. TCG Attestation Framework, Part 1: Terminology, Concepts, and Requirements, Version 1.0, *Trusted Computing Group*, November 2025, https://trustedcomputinggroup.org/wp-content/uploads/TCG-Attestation-Framework-Part-1_pub.pdf.
 
-**[[def:DID-WEBS]]**. did:webs Method Specification, Trust over IP. https://trustoverip.github.io/kswg-did-method-webs-specification/.
+**[[def:DID-WEBS]]**. did:webs Method Specification, v0.10.3, Trust over IP, accessed December 2026, https://trustoverip.github.io/kswg-did-method-webs-specification/.
 
-**[[def:DID-WEBVH]]**. did:webvh Method Specification v1.0, Decentralized Identity Foundation. https://identity.foundation/didwebvh/v1.0/.
+**[[def:DID-WEBVH]]**. did:webvh Method Specification v1.0, Decentralized Identity Foundation, accessed December 2026, https://identity.foundation/didwebvh/v1.0/.
 
-**[[def:DID-PEER]]**. Peer DID Method Specification, Decentralized Identity Foundation. https://identity.foundation/peer-did-method-spec/.
+**[[def:DID-PEER]]**. Peer DID Method Specification, v1.0 Draft, Decentralized Identity Foundation, accessed December 2026, https://identity.foundation/peer-did-method-spec/.
 
-**[[def:DID-PEER-4]]**. DID Peer Numalgo 4, Decentralized Identity Foundation, November 2023, https://github.com/decentralized-identity/did-peer-4/tree/v0.1.4.
+**[[def:DID-PEER-4]]**. DID Peer Numalgo 4, reference implementation, Decentralized Identity Foundation, November 2023, https://github.com/decentralized-identity/did-peer-4/tree/v0.1.4.
 
-**[[def:ESSR]]**. Authenticated Encryption in the Public-Key Setting: Security Notations and Analyses, *Jee Hea An*, Cryptology ePrint Archive, Paper 2001/079. https://eprint.iacr.org/2001/079.
+**[[def:ESSR]]**. Authenticated Encryption in the Public-Key Setting: Security Notions and Analyses, *Jee Hea An*, Cryptology ePrint Archive, Paper 2001/079. https://eprint.iacr.org/2001/079.
 
 **[[def:NaCl]]**. The security impact of a new cryptographic library, *D. J. Bernstein, Tanja Lange, Peter Schwabe*, LATINCRYPT 2012. https://nacl.cr.yp.to/.
 
@@ -1863,7 +1867,7 @@ payload
 
 #### direct-hpke-base
 
-The same message under HPKE-Base. The aad is CONCAT(TSP_Version, VID_sndr, VID_rcvr), which is exactly the envelope preceding the ciphertext; info is the five bytes YTSP-. The ciphertext field is enc followed by ct, with the AEAD tag inside ct. See Sections 8.2.2, 9.1 and 9.2.10.
+The same message under HPKE-Base. The aad is CONCAT(TSP_Version, VID_sndr, VID_rcvr), which is the envelope preceding the ciphertext without its TSP_Tag; info is the five bytes YTSP-. The ciphertext field is enc followed by ct, with the AEAD tag inside ct. See Sections 8.2.2, 9.1 and 9.2.10.
 
 ``` text
 sender     alice
@@ -1960,7 +1964,7 @@ payload
 
 #### control-rfd
 
-A TSP_RFD. It carries one digest, naming the relationship being cancelled, and no nonce: the nonce this message once had was removed, since a cancellation needs no freshness of its own. See Sections 7.1.7 and 9.2.14.
+A TSP_RFD. It carries one digest, naming the relationship being cancelled, and no nonce. See Sections 7.1.7 and 9.2.14.
 
 ``` text
 sender     alice
@@ -1984,7 +1988,7 @@ payload
 
 #### control-rfi-sealed-box
 
-A TSP_RFI under the libsodium sealed box, the suite the specification keeps only for existing implementations. One payload rule differs from HPKE-Base: the Digest is Blake2b-256, whose CESR code is F rather than I. See Sections 7.1.2, 8.2.3, 8.3 and 9.2.14.
+A TSP_RFI under the libsodium sealed box, the suite the specification keeps only for existing implementations. This vector uses Blake2b-256, whose CESR code is F rather than I. See Sections 7.1.2, 8.2.3, 8.3 and 9.2.14.
 
 ``` text
 sender     alice
