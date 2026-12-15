@@ -127,7 +127,7 @@ TSP uses [[ref:CESR]] encoding for the envelope, payload structure and signature
 
 We introduce the notation `“{a, b, c}”` as a concatenation of CESR encoded objects. It is also denoted as `CONCAT` in pseudo code. This does not mean that the data objects have to or are always represented in a concatenated form, but because CESR encoding is self-framed and composable, the actual concatenation can be performed when needed. With that caution, we will follow this method throughout this specification. We use the special value `NULL` to represent an empty string in text or the absence of a data object. Also caution that an empty data field MAY be represented in encodings when it is transmitted. This is because TSP payload encoding use fixed field structure and the absence of a field is represented with a specific code point.
 
-We also utilize text format for clarity and illustrative purposes within this specification. However, it should be understood that such text-based descriptions are solely to illustrate how the messages are structured. Implementors should be aware of other formats in which cryptographic primitives are operated on or the various ways the message can be encoded for transport. For more details on serialization and encoding, please refer to [Section 9](#serialization-and-encoding).
+We also utilize text format for clarity and illustrative purposes within this specification. However, it should be understood that such text-based descriptions are solely to illustrate how the messages are structured. Implementors should be aware of other formats in which cryptographic primitives are operated on or the various ways the message can be encoded for transport. For more details on serialization and encoding, please refer to [Section 9](#serialization-and-encoding). This specification names protocol elements as `TSP_XYZ`, for example `TSP_RFI`. Section 9 maps each name to the CESR code that appears on the wire, for example `XRFI`. Keeping the two apart confines changes to the CESR code table to Section 9.
 
 ## Verifiable Identifiers
 
@@ -256,17 +256,17 @@ TSP_Envelope = {TSP_Tag, TSP_Version, VID_sndr, VID_rcvr | NULL}
 ```
 
 - TSP_Tag: A unique code that unambiguously flags the start of a TSP envelope.
-- TSP_Version: The version of Trust Spanning Protocol. The TSP version consists of two numbers representing MAJOR and MINOR revisions. MAJOR version signals backward compatibility may not be maintained with previous versions.
+- TSP_Version: The version of Trust Spanning Protocol. The TSP version consists of two numbers representing MAJOR and MINOR revisions. MAJOR version signals backward compatibility may not be maintained with previous versions. A receiver that does not support the MAJOR version of a message SHOULD discard the message.
 
 The current version is `1.0`.
 
 VIDs in TSP are encoded with a variable length VID_String that consists of length followed by a bytestring of that length. Two types of identifier syntaxes, DID [[ref:DID]] and URN [[ref:RFC8141]], MUST be supported; no other syntax is used, as specified in [VID Syntax](#vid-syntax).
 
-The DID specification allows various DID Methods. The URN specification allows various URN namespaces. This specification does not mandate any particular DID Methods or URN namespaces but would benefit from such standardizations elsewhere. In all variations, if a TSP implementation does not support any type of VIDs, it SHOULD discard the TSP message.
+The DID specification allows various DID Methods. The URN specification allows various URN namespaces. This specification does not mandate any particular DID Methods or URN namespaces but would benefit from such standardizations elsewhere. If a TSP implementation does not support the VID type of a VID in a message, it SHOULD discard the message.
 
 Please see Section [TSP Envelope Encoding](#tsp-envelope-encoding) for further information about VID encoding. 
 
-`VID_sndr` and `VID_rcvr` (if present) may be different types of VIDs.
+`VID_sndr` and `VID_rcvr` may be different types of VIDs. A confidential message is sealed to `VID_rcvr`, which is therefore always present. `VID_rcvr` is NULL only in a non-confidential (signed-only) message, which any holder can verify under `VID_sndr`.
 
 ### TSP Payload
 
@@ -700,7 +700,7 @@ This section is normative.
 
 This section specifies control payload fields that are required for the proper functioning of TSP. TSP Messages that carry such *control fields* can be informally referred to as *Control Messages*. This naming convention is not exactly precise however as what we typically consider fields, such as VID_sndr and VIDs of intermediary hops, are also payload fields used for TSP control functions. To contrast with the payload fields used for control functions, we refer other fields in the payload *data fields*.
 
-TSP defines a set of payload types. TSP payload type codes are allocated only by this specification, in coordination with [[ref:CESR]]. Higher layers define their own content within the XSCS (data) and XCTL (control) payloads, which TSP carries opaquely. This structure ensures a standardized approach for the essential components of the message while allowing adaptability for specific use cases or additional requirements at the higher layer. 
+TSP defines a set of payload types. TSP payload type codes are allocated only by this specification, in coordination with [[ref:CESR]]. Higher layers define their own content within the `TSP_GEN` (data), which TSP carries opaquely. `TSP_CTL` is a TSP control message in generic form; its use is reserved to this specification. This structure ensures a standardized approach for the essential components of the message while allowing adaptability for specific use cases or additional requirements at the higher layer. 
 
 ### Relationship Forming Protocol
 #### TSP Digest
@@ -1188,13 +1188,13 @@ Following the Payload Tag is a number of payload fields. Each field is encoded w
 
 Object | Description | Code | Note
 ----:|----:|--------:|--------:
-CTL | generic control payload field | `XCTL` | The CESR code for 3-character quadlets/triplets is `X`. The `CTL` type allows control messages in unrestricted generic format.
-SCS | upper layer payload | `XSCS` | The acronym "SCS" stands for sniffable CESR stream. The body is a single opaque object that TSP delivers unchanged. Upper layer payloads MUST be encoded as the SCS type.
+CTL | generic control payload field (TSP_CTL) | `XCTL` | The CESR code for 3-character quadlets/triplets is `X`. The `CTL` type allows control messages in unrestricted generic format.
+SCS | upper layer payload (TSP_GEN) | `XSCS` | The acronym "SCS" stands for sniffable CESR stream. The body is a single opaque object that TSP delivers unchanged. Upper layer payloads MUST be encoded as the SCS type.
 HOP | a nested message that includes a list of VID hops | `XHOP` | This type is used for nested and routed messages
-PAD | variable length padding | `XPAD` | This type is used to generate messages that carry no meaningful information other than its metadata.
-RFI | relationship forming invite | `XRFI` | Invitation to form a new TSP relationship
-RFA | relationship forming accept | `XRFA` | Accepting a new TSP relationship in response to a RFI, thereby forming a bi-directional relationship
-RFD | relationship forming decline | `XRFD` | Declining a new TSP relationship in response to a RFI, or as an cancellation of an existing relationship
+PAD | variable length padding (TSP_PAD) | `XPAD` | This type is used to generate messages that carry no meaningful information other than its metadata.
+RFI | relationship forming invite (TSP_RFI) | `XRFI` | Invitation to form a new TSP relationship
+RFA | relationship forming accept (TSP_RFA) | `XRFA` | Accepting a new TSP relationship in response to a RFI, thereby forming a bi-directional relationship
+RFD | relationship forming decline (TSP_RFD) | `XRFD` | Declining a new TSP relationship in response to a RFI, or as an cancellation of an existing relationship
 
 #### Higher Layer Payload
 
@@ -1402,7 +1402,7 @@ For nested or routed relationships, the same message is encoded as an inner mess
 
 ##### Generic Control Message
 
-A TSP generic control message uses the `XCTL` code in the CESR code table. Its body is defined in [Higher Layer Payload Body](#higher-layer-payload-body).
+A TSP generic control message (Type = `TSP_CTL`) uses the `XCTL` code in the CESR code table. Its body is defined in [Higher Layer Payload Body](#higher-layer-payload-body).
 
 ```text
 -Z## | --Z#####, XCTL, VID_sndr, Padding_Field, -A## | --A#####, higher-layer-payload-body
