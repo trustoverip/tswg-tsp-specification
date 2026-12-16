@@ -422,7 +422,7 @@ This nesting scheme can be illustrated as follows using the confidential data fi
 ```text
 Outer_Message = {Envelope_0, Payload_0, Signature_0},
 Inner_Message = {Envelope_1, Payload_1, Signature_1}, 
-Nested_Message = {Envelope_0, Control_Fields_0, TSP_SEAL_0(Inner_Message), Signature0}
+Nested_Message = {Envelope_0, TSP_SEAL_0(Control_Fields_0, Inner_Message), Signature0}
 ```
 `TSP_SEAL_0` indicates that the `TSP_SEAL` operation takes the outer message's envelope VIDs, and so uses the outer relationship's keys. `Control_Fields_0` indicates the control fields of the outer message payload.
 
@@ -444,10 +444,10 @@ This is only a simplification in notation. All message fields remain the same as
 
 ``` text
 [VID_sndr_out, VID_rcvr_out, [VID_sndr_in, VID_rcvr_in, Payload_in]] = {
-    Envelope_out, TSP_SEAL_out(Inner_Message), Signature_out }
+    Envelope_out, TSP_SEAL_out(Control_Fields_out, Inner_Message), Signature_out }
 
 where,
-Inner_Message = [VID_sndr_in, VID_rcvr_in, Payload_in, Signature_in]
+Inner_Message = [VID_sndr_in, VID_rcvr_in, Payload_in]
 ```
 
 Such a notation does not imply any extra requirements or restrictions for the messages. 
