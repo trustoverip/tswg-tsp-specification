@@ -652,7 +652,7 @@ where,
 Payload_e2e = [VID_a3, VID_b3, Payload_inner]
 ```
 
-`B` then decrypts `Payload_e2e` as needed, and then verifies and forms another relationship `<VID_a3, VID_b3>` and receives the payload `Payload_inner`.
+`B` then decrypts `Payload_e2e` as needed, and then verifies and forms another relationship `<VID_b3, VID_a3>` and receives the payload `Payload_inner`.
 
 ### Routing with a Single Intermediary
 
@@ -850,7 +850,7 @@ Payload fields:
 The VID `VID_a1` used in the nested relationship MAY be a *private* VID, for example `did:peer`. With the use of such private VID, the receiver can verify it using its self-contained information without accessing an external [[ref: Support System]]. 
 
 ::: note
-Verification information for a private VID is often carried in the TSP_RFI itself. For example, the long form of `did:peer:4` embeds the DID document in the identifier, and `VID_new` is accompanied by its own signature.
+Verification information for a private VID is often carried in the TSP_RFI itself. For example, the long form of `did:peer:4` embeds the DID document in the identifier, and in a referral, `VID_new` is accompanied by its own signature.
 :::
 
 Endpoint `B` replies to `A` the following message if it chooses: 
