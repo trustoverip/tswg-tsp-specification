@@ -422,7 +422,7 @@ This nesting scheme can be illustrated as follows using the confidential data fi
 ```text
 Outer_Message = {Envelope_0, Payload_0, Signature_0},
 Inner_Message = {Envelope_1, Payload_1, Signature_1}, 
-Nested_Message = {Envelope_0, Control_Fields_0, TSP_SEAL_0(Inner_Message), Signature0}
+Nested_Message = {Envelope_0, TSP_SEAL_0(Control_Fields_0, Inner_Message), Signature0}
 ```
 `TSP_SEAL_0` indicates that the `TSP_SEAL` operation takes the outer message's envelope VIDs, and so uses the outer relationship's keys. `Control_Fields_0` indicates the control fields of the outer message payload.
 
@@ -444,10 +444,10 @@ This is only a simplification in notation. All message fields remain the same as
 
 ``` text
 [VID_sndr_out, VID_rcvr_out, [VID_sndr_in, VID_rcvr_in, Payload_in]] = {
-    Envelope_out, TSP_SEAL_out(Inner_Message), Signature_out }
+    Envelope_out, TSP_SEAL_out(Control_Fields_out, Inner_Message), Signature_out }
 
 where,
-Inner_Message = [VID_sndr_in, VID_rcvr_in, Payload_in, Signature_in]
+Inner_Message = [VID_sndr_in, VID_rcvr_in, Payload_in]
 ```
 
 Such a notation does not imply any extra requirements or restrictions for the messages. 
@@ -819,7 +819,7 @@ Payload fields:
 
 In this procedure, `VID_a1` is the new VID for endpoint `A`. If endpoint `B` picks `VID_b1` and replies with `TSP_RFA`, then the new relationship `(VID_a1, VID_b1)` is parallel to `(VID_a0, VID_b0)` in endpoint `A`, and similarly in `B`.
 
-If the `Reply_Path` is present, then `B` MUST use the routed path specified by `Reply_Path` to send the `TSP_RFA` message to endpoint `A` as defined in the previous section [Relationship over a Routed Path](#relationship-over-a-routed-path).
+If the `Reply_Path` is non-empty, then `B` MUST use the routed path specified by `Reply_Path` to send the `TSP_RFA` message to endpoint `A` as defined in the previous section [Relationship over a Routed Path](#relationship-over-a-routed-path).
 
 ``` text
 Return message: [VID_b1, VID_a1, …, Payload]
@@ -1207,7 +1207,7 @@ The overall higher layer payload is as follows:
 ``` text
 -Z## | --Z#####, XSCS, VID_sndr, Padding_Field, -A## | --A#####, higher-layer-payload-body
 ```
-where, ## or #### stands for a 2 or 4, respectively, character code of the length of the payload. All counts start immediately after the count code, not including the count code itself. The encoding of `VID_sndr` is specified in [TSP Envelope Encoding](#tsp-envelope-encoding). The encoding of the padding field is specified in [Padding Field](#padding-field).
+where, ## or ##### stands for a 2 or 5, respectively, character code of the length of the payload. All counts start immediately after the count code, not including the count code itself. The encoding of `VID_sndr` is specified in [TSP Envelope Encoding](#tsp-envelope-encoding). The encoding of the padding field is specified in [Padding Field](#padding-field).
 
 #### Padding Field
 
@@ -1235,7 +1235,7 @@ The VID hop list field can appear in various messages. It is encoded as follows:
 ``` text
 -J## | --J#####, VID_0, VID_1, ... 
 ```
-Here both ## and #### still represent counts of length of the string that follows which is the concatenation of VIDs, not the number of VIDs. The encoding of each VID is specified in [TSP Envelope Encoding](#tsp-envelope-encoding).
+Here both ## and ##### still represent counts of length of the string that follows which is the concatenation of VIDs, not the number of VIDs. The encoding of each VID is specified in [TSP Envelope Encoding](#tsp-envelope-encoding).
 
 #### Reply Path Field
 
@@ -1247,12 +1247,12 @@ Here both ## and #### still represent counts of length of the string that follow
 
 #### Nonce
 
-Nonce is encoded with a two character code `0A` followed by 24 characters which represents the 128 bit nonce value.
+Nonce is encoded with a two character code `0A` followed by 22 characters which represents the 128 bit nonce value.
 
 #### Digest
 
-- For SHA2-256, it is encoded with a one character code `I` followed by 44 characters which presents the 256 bit digest.
-- For Blake2b-256, it is encoded with a one character code `F` followed by 44 characters which presents the 256 bit digest.
+- For SHA2-256, it is encoded with a one character code `I` followed by 43 characters which presents the 256 bit digest.
+- For Blake2b-256, it is encoded with a one character code `F` followed by 43 characters which presents the 256 bit digest.
 
 #### Confidential Payload Ciphertext
 
@@ -1421,7 +1421,7 @@ An Ed25519 (EdDSA) signature is always 64 bytes. Within the indexed signature gr
 
 #### ML-DSA-65 Signature
 
-An ML-DSA-65 signature is always 3309 bytes. It is identified by the CESR code `1AAQ`, followed by the 3309-byte signature in binary. As 3309 is a multiple of 3, no lead-pad bytes are required. The equivalent text format is 1103 triplets. The full primitive is 4416 characters in the text domain.
+An ML-DSA-65 signature is always 3309 bytes. It is identified by the CESR code `1AAQ`, followed by the 3309-byte signature in binary. As 3309 is a multiple of 3, no lead-pad bytes are required. The signature alone is 1103 triplets; with the 4-character code, the full primitive is 1104 triplets, 4416 characters in the text domain (3312 bytes in binary).
 
 ::: note
 The code point `1AAQ` is provisional. It does not conflict with any code assigned in the CESR specification referenced by this document, but it has not yet been registered there. The placement of this non-indexed primitive within the `-K##` indexed signature group is likewise provisional. Both are to be revised in a future version of this specification once the CESR specification is updated.
@@ -1468,7 +1468,7 @@ A TSP message can be carried as an HTTP request body to the endpoint resolved fr
 
 - QUIC
 
-A TSP message can be sent as a stream or datagram payload. QUIC provides its own framing, so message boundaries are preserved. Its connection setup maps to TSP_TRANSPORT_SETUP, and its built-in encryption is independent of TSP's own.
+A TSP message can be sent on a QUIC stream, one message per stream so that the end of the stream delimits it, or with length framing within a stream. The QUIC DATAGRAM extension can also carry a message and preserves its boundary, but delivery is unreliable and the size is limited. Its connection setup maps to TSP_TRANSPORT_SETUP, and its built-in encryption is independent of TSP's own.
 
 - Matrix
 
@@ -1666,7 +1666,7 @@ TSP sets no maximum message size, and the sizes an encoding permits are large. A
 ## Appendix A: Test Vectors
 This section is informative.
 
-These vectors are generated by the reference implementation and verified by it. Every value a message depends on is given, so that a vector may be regenerated byte for byte rather than only decrypted: the identifiers with their private keys, the ephemeral key material each message used, and the nonce where one applies.
+These vectors are generated by the reference implementation and verified by it. With one exception noted below, every value a message depends on is given, so that a vector may be regenerated byte for byte rather than only decrypted: the identifiers with their private keys, the ephemeral key material each message used, and the nonce where one applies.
 
 The key material is given as a key rather than as a generator seed, so that any implementation can use it: for the Libsodium Sealed Box, the ephemeral X25519 secret; for HPKE-Base over X25519, the `ikmE` from which the encapsulation key pair is derived, as [[ref:HPKE]] gives for its own vectors. The public half of each is the first 32 bytes of the ciphertext and may be checked against the message. The one vector using post-quantum key types is the exception, for the reason given where it appears; it is verified by decrypting it. Where the key types are post-quantum, the encryption private key shown is 32 bytes: that is the whole key, since [[ref:HPKE-PQ]] defines this KEM's private key as a seed from which DeriveKeyPair produces the ML-KEM-768 and X25519 halves.
 
@@ -2155,7 +2155,7 @@ innerPayload
 
 #### routed
 
-A routed message. The outer message goes to the first intermediary, and its XHOP payload carries the rest of the path as a hop list followed by the complete endpoint-to-endpoint message. The last entry of the hop list is the destination's own VID at its intermediary, not the intermediary's VID; the list shrinks by one at each hop. The hop list count is the byte length of the concatenated VIDs, not the number of them. See Sections 5.2, 5.3.3, 9.2.5 and 9.2.13.
+A routed message. The outer message goes to the first intermediary, and its XHOP payload carries the rest of the path as a hop list followed by the complete endpoint-to-endpoint message. The last entry of the hop list is the destination's own VID at its intermediary, not the intermediary's VID; the list shrinks by one at each hop. The hop list count is the length of the concatenated VIDs in quadlets/triplets, not the number of them. See Sections 5.2, 5.3.3, 9.2.5 and 9.2.13.
 
 ``` text
 sender     alice
@@ -2707,7 +2707,7 @@ skE        CDZNS-gKPeJMsblGZC33c-6rrv-JsuuVfitTnkg6wnw
 
 #### direct-hpke-base-pq
 
-The same message as direct-hpke-base, to endpoints whose VIDs declare post-quantum key types. Post-quantum support is not a separate mode: this is HPKE-Base with the MLKEM768-X25519 hybrid KEM, selected by the recipient VID's encryption key type, and the ciphertext code is the same 4F as any other HPKE-Base message. What changes is size — the encapsulation is 1120 bytes rather than 32 — and the signature, which is ML-DSA-65 under the code 1AAQ rather than an indexed Ed25519 signature. There is no sealed-box counterpart to this vector; that suite has no post-quantum option. This is the one vector with no published ephemeral value: the hybrid KEM derives no ephemeral keypair, drawing encapsulation randomness instead, so there is nothing of that shape to publish and check. Its bytes reproduce from the recorded seed. See Sections 8.1.1, 8.2.2, 9.2.10 and 9.3.2.
+The same message as direct-hpke-base, to endpoints whose VIDs declare post-quantum key types. Post-quantum support is not a separate mode: this is HPKE-Base with the MLKEM768-X25519 hybrid KEM, selected by the recipient VID's encryption key type, and the ciphertext code is the same 4F as any other HPKE-Base message. What changes is size — the encapsulation is 1120 bytes rather than 32 — and the signature, which is ML-DSA-65 under the code 1AAQ rather than an indexed Ed25519 signature. There is no sealed-box counterpart to this vector; that suite has no post-quantum option. This is the one vector with no published ephemeral value: the hybrid KEM derives no ephemeral keypair, drawing encapsulation randomness instead, so there is nothing of that shape to publish and check. It is verified by decrypting the message with pq_bob's encryption private key from [Identifiers](#identifiers), as the introduction to this appendix notes. See Sections 8.1.1, 8.2.2, 9.2.10 and 9.3.2.
 
 ``` text
 sender     pq_alice
