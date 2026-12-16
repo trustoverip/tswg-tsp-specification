@@ -1207,7 +1207,7 @@ The overall higher layer payload is as follows:
 ``` text
 -Z## | --Z#####, XSCS, VID_sndr, Padding_Field, -A## | --A#####, higher-layer-payload-body
 ```
-where, ## or #### stands for a 2 or 4, respectively, character code of the length of the payload. All counts start immediately after the count code, not including the count code itself. The encoding of `VID_sndr` is specified in [TSP Envelope Encoding](#tsp-envelope-encoding). The encoding of the padding field is specified in [Padding Field](#padding-field).
+where, ## or ##### stands for a 2 or 5, respectively, character code of the length of the payload. All counts start immediately after the count code, not including the count code itself. The encoding of `VID_sndr` is specified in [TSP Envelope Encoding](#tsp-envelope-encoding). The encoding of the padding field is specified in [Padding Field](#padding-field).
 
 #### Padding Field
 
@@ -1235,7 +1235,7 @@ The VID hop list field can appear in various messages. It is encoded as follows:
 ``` text
 -J## | --J#####, VID_0, VID_1, ... 
 ```
-Here both ## and #### still represent counts of length of the string that follows which is the concatenation of VIDs, not the number of VIDs. The encoding of each VID is specified in [TSP Envelope Encoding](#tsp-envelope-encoding).
+Here both ## and ##### still represent counts of length of the string that follows which is the concatenation of VIDs, not the number of VIDs. The encoding of each VID is specified in [TSP Envelope Encoding](#tsp-envelope-encoding).
 
 #### Reply Path Field
 
@@ -1247,12 +1247,12 @@ Here both ## and #### still represent counts of length of the string that follow
 
 #### Nonce
 
-Nonce is encoded with a two character code `0A` followed by 24 characters which represents the 128 bit nonce value.
+Nonce is encoded with a two character code `0A` followed by 22 characters which represents the 128 bit nonce value.
 
 #### Digest
 
-- For SHA2-256, it is encoded with a one character code `I` followed by 44 characters which presents the 256 bit digest.
-- For Blake2b-256, it is encoded with a one character code `F` followed by 44 characters which presents the 256 bit digest.
+- For SHA2-256, it is encoded with a one character code `I` followed by 43 characters which presents the 256 bit digest.
+- For Blake2b-256, it is encoded with a one character code `F` followed by 43 characters which presents the 256 bit digest.
 
 #### Confidential Payload Ciphertext
 
@@ -1421,7 +1421,7 @@ An Ed25519 (EdDSA) signature is always 64 bytes. Within the indexed signature gr
 
 #### ML-DSA-65 Signature
 
-An ML-DSA-65 signature is always 3309 bytes. It is identified by the CESR code `1AAQ`, followed by the 3309-byte signature in binary. As 3309 is a multiple of 3, no lead-pad bytes are required. The equivalent text format is 1103 triplets. The full primitive is 4416 characters in the text domain.
+An ML-DSA-65 signature is always 3309 bytes. It is identified by the CESR code `1AAQ`, followed by the 3309-byte signature in binary. As 3309 is a multiple of 3, no lead-pad bytes are required. The signature alone is 1103 triplets; with the 4-character code, the full primitive is 1104 triplets, 4416 characters in the text domain (3312 bytes in binary).
 
 ::: note
 The code point `1AAQ` is provisional. It does not conflict with any code assigned in the CESR specification referenced by this document, but it has not yet been registered there. The placement of this non-indexed primitive within the `-K##` indexed signature group is likewise provisional. Both are to be revised in a future version of this specification once the CESR specification is updated.
@@ -2155,7 +2155,7 @@ innerPayload
 
 #### routed
 
-A routed message. The outer message goes to the first intermediary, and its XHOP payload carries the rest of the path as a hop list followed by the complete endpoint-to-endpoint message. The last entry of the hop list is the destination's own VID at its intermediary, not the intermediary's VID; the list shrinks by one at each hop. The hop list count is the byte length of the concatenated VIDs, not the number of them. See Sections 5.2, 5.3.3, 9.2.5 and 9.2.13.
+A routed message. The outer message goes to the first intermediary, and its XHOP payload carries the rest of the path as a hop list followed by the complete endpoint-to-endpoint message. The last entry of the hop list is the destination's own VID at its intermediary, not the intermediary's VID; the list shrinks by one at each hop. The hop list count is the length of the concatenated VIDs in quadlets/triplets, not the number of them. See Sections 5.2, 5.3.3, 9.2.5 and 9.2.13.
 
 ``` text
 sender     alice
