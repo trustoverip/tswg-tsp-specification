@@ -422,7 +422,7 @@ This nesting scheme can be illustrated as follows using the confidential data fi
 ```text
 Outer_Message = {Envelope_0, Payload_0, Signature_0},
 Inner_Message = {Envelope_1, Payload_1, Signature_1}, 
-Nested_Message = {Envelope_0, TSP_SEAL_0(Control_Fields_0, Inner_Message), Signature0}
+Nested_Message = {Envelope_0, TSP_SEAL_0({Control_Fields_0, Inner_Message}), Signature_0}
 ```
 `TSP_SEAL_0` indicates that the `TSP_SEAL` operation takes the outer message's envelope VIDs, and so uses the outer relationship's keys. `Control_Fields_0` indicates the control fields of the outer message payload.
 
