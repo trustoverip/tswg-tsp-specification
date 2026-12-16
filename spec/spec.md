@@ -342,7 +342,7 @@ For details of the relationship forming TSP control messages, please refer to [S
 
 We outline the procedures for TSP message senders for the simple Direct Mode case in two parts: the initial message which establishes the relationship and the follow-up messages that occur within that established relationship.
 
-Endpoint `A`, which controls `VID_a` associated with Support System `A*`, acquires `VID_b` of Endpoint `B` through an [Out of Band Introduction (OOBI)](#out-of-band-introductions), or a TSP [relationship forming message](#control-messages) of another existing relationship. `VID_b` is tied to Support System `B*`. Note that `A*` could be the same as or different than `B*`. If Endpoint `A` selects to employ `VID_a` to dispatch a TSP message to the Endpoint identified by `VID_b` for the first time, it will be establishing a unidirectional relationship denoted by `<VID_a, VID_b>`.
+Endpoint `A`, which controls `VID_a` associated with Support System `A*`, acquires `VID_b` of Endpoint `B` through an [Out of Band Introduction (OOBI)](#out-of-band-introductions), or a TSP [relationship forming message](#control-messages) of another existing relationship. `VID_b` is tied to Support System `B*`. Note that `A*` could be the same as or different than `B*`. If Endpoint `A` selects to employ `VID_a` to dispatch a TSP message to the Endpoint identified by `VID_b` for the first time, it will be establishing a uni-directional relationship denoted by `<VID_a, VID_b>`.
 
 The following is an example procedure that Endpoint `A` may follow when sending its inaugural message to `VID_b` using its own `VID_a`. This example is only illustrative. Implementors will need to pay consideration to the actual VID types, the chosen transport mechanism's requirements, and the requirements of applications they intend to support.
 
@@ -524,7 +524,7 @@ When the payload is confidential, the hop list is inside the ciphertext, and to 
 
 ### Direct Neighbor Relationship and Routing
 
-Endpoint `A` chooses an intermediary, denoted as `P`, and forms a bidirectional neighbor relationship. In Figure 2, the neighbor relationship between `A` and `P` is illustrated as: `(VID_a1, VID_p1)`, which is assumed to be established before message routing takes place. This assumption also applies to neighbor relationships between intermediaries `P` and `Q`, and between endpoint `B` and its intermediary `Q`, as shown in Figure 2. Message routing between endpoint `A` and endpoint `B` takes place within this established network of relationships.
+Endpoint `A` chooses an intermediary, denoted as `P`, and forms a bi-directional neighbor relationship. In Figure 2, the neighbor relationship between `A` and `P` is illustrated as: `(VID_a1, VID_p1)`, which is assumed to be established before message routing takes place. This assumption also applies to neighbor relationships between intermediaries `P` and `Q`, and between endpoint `B` and its intermediary `Q`, as shown in Figure 2. Message routing between endpoint `A` and endpoint `B` takes place within this established network of relationships.
 
 ![Direct Neighbor Relationships](images/Direct-Neighbor-Relationships.png)
 
@@ -652,7 +652,7 @@ where,
 Payload_e2e = [VID_a3, VID_b3, Payload_inner]
 ```
 
-`B` then decrypts `Payload_e2e` as needed, and then verifies and forms another relationship `<VID_a3, VID_b3>` and receives the payload `Payload_inner`.
+`B` then decrypts `Payload_e2e` as needed, and then verifies and forms another relationship `<VID_b3, VID_a3>` and receives the payload `Payload_inner`.
 
 ### Routing with a Single Intermediary
 
@@ -850,7 +850,7 @@ Payload fields:
 The VID `VID_a1` used in the nested relationship MAY be a *private* VID, for example `did:peer`. With the use of such private VID, the receiver can verify it using its self-contained information without accessing an external [[ref: Support System]]. 
 
 ::: note
-Verification information for a private VID is often carried in the TSP_RFI itself. For example, the long form of `did:peer:4` embeds the DID document in the identifier, and `VID_new` is accompanied by its own signature.
+Verification information for a private VID is often carried in the TSP_RFI itself. For example, the long form of `did:peer:4` embeds the DID document in the identifier, and in a referral, `VID_new` is accompanied by its own signature.
 :::
 
 Endpoint `B` replies to `A` the following message if it chooses: 
@@ -893,7 +893,7 @@ Payload fields:
 ```
 
 #### Relationship Forming Decline or Cancel
-Bidirectional relationships in TSP are essentially a combination of two unidirectional relationships that involve the same pair of VIDs. Due to the asymmetric nature of TSP messages, it's possible for a relationship to exist unidirectionally for a time — where messages flow in one direction but not yet in the reverse. This scenario can occur both when a relationship is being established and when it's being terminated. It is also permissible that endpoints simply want to keep a unidirectional relationship if they choose to.
+Bi-directional relationships in TSP are essentially a combination of two uni-directional relationships that involve the same pair of VIDs. Due to the asymmetric nature of TSP messages, it's possible for a relationship to exist uni-directionally for a time — where messages flow in one direction but not yet in the reverse. This scenario can occur both when a relationship is being established and when it's being terminated. It is also permissible that endpoints simply want to keep a uni-directional relationship if they choose to.
 
 While sending explicit messages to cancel a relationship is not strictly necessary in TSP, such messages MAY be beneficial for upper-layer protocols that require a clear and definite termination of relationships. For this purpose, endpoints utilize `TSP_RFD` (Relationship Forming Decline) control messages.
 
@@ -916,7 +916,7 @@ When `B` Receives a cancellation:
 
 If the relationship is `(VID_b, VID_a)` in `B`: `B` SHOULD reply with `TSP_RFD` and then remove the relationship from its local relationship table.
 
-If the relationship is unidirectional in `B`, formed by `A`'s TSP_RFI and not yet accepted: `B` SHOULD remove the relationship but does not need to send a reply.
+If the relationship is uni-directional in `B`, formed by `A`'s TSP_RFI and not yet accepted: `B` SHOULD remove the relationship but does not need to send a reply.
 
 A receiver MUST recognize a `TSP_RFD` whose Digest equals either the Digest or the Reply_Digest of the relationship. If the Digest matches neither, or the relationship does not exist, `B` SHOULD ignore the cancellation request.
 
